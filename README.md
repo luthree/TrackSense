@@ -8,9 +8,9 @@ An open-source iOS experiment in on-device sensor processing for underground env
 
 ## 🚧 Project status
 
-**This is a project skeleton. No sensing logic has been implemented yet.** The first commit is a compilable blank SwiftUI app that serves as the starting point. Everything described below is the design intent, not shipped functionality.
+**The MVP is implemented and completely uncalibrated.** The pipeline runs end to end — 50 Hz sensing, a sliding-window state machine, a live waveform, stop counting, a Live Activity, and CSV export — but every threshold in it is a guess that has never met a real train. Treat the detection accuracy as unknown, not as claimed.
 
-See the [Roadmap](#roadmap) for progress.
+The next step is recording real rides and tuning against them. See the [Roadmap](#roadmap).
 
 ## The problem
 
@@ -22,19 +22,34 @@ Existing solutions mostly revolve around map matching or per-network location da
 
 Change the question. Instead of asking *where am I*, ask *is this train moving or stopped right now?*
 
-A train's acceleration, cruising, deceleration, and dwell form a reasonably distinctive physical signature. If the "moving → stopped" transition can be detected reliably, then combined with a route and direction the passenger enters before boarding, the current station can be inferred by counting — entirely on-device, with no network topology database.
+A train's acceleration, cruising, deceleration, and dwell form a reasonably distinctive physical signature. If the "moving → stopped" transition can be detected reliably, then combined with a stop count the passenger enters before boarding, the current station can be inferred by counting — entirely on-device, with no network topology database.
+
+The point is that this runs while you're not looking at it. Counting continues in the background, so the app can be put away for the length of the ride.
 
 ### Technical approach
 
 | Aspect | Method |
 |---|---|
 | Sensor source | `userAcceleration` from `CMMotionManager.deviceMotion` (gravity already removed) |
-| Sample rate | 50 Hz |
+| Sample rate | 50 Hz, on a dedicated queue |
 | Feature | Magnitude of the acceleration vector, `sqrt(x² + y² + z²)` |
-| Classification | Variance over a ~1 second sliding window; above threshold means moving |
+| Classification | Variance over a ~1 second sliding window, with hysteresis between two thresholds |
+| Debounce | A candidate state must hold 2 s (moving) or 3 s (stopped) before it is accepted |
 | Event | A "moving → stopped" state transition marks one arrival |
 
 Machine learning is deliberately left out for now. The goal is first to establish how far a pure signal-processing state machine can get, so there's a baseline against which a model's added value can actually be measured.
+
+### How you use it
+
+Tell it how many stops you're riding — there's no route map in this version — then put your phone away and do whatever you were going to do. The count carries on in the background and in the Dynamic Island; arriving at your stop expands the island and alerts you.
+
+The app itself shows the live waveform, the current classification, and the raw variance the decision was made from. That screen is for development and calibration, not for staring at during a commute.
+
+### About the location permission
+
+TrackSense asks for location access and **never reads your position**. iOS only lets an app keep receiving motion sensor updates in the background while a location session is running, so the location manager exists purely to keep the process alive — the delegate discards every fix, and underground there is no fix to discard. The detection algorithm is 100% accelerometer.
+
+If you decline, the app still works, but only while it's on screen; it says so, and the Live Activity marks itself out of date rather than showing a count it can no longer verify.
 
 ## Known limitations
 
@@ -42,7 +57,10 @@ These are anticipated design problems, not bugs:
 
 - **False positives** — signal stops, hard braking, and carriage sway can all trigger a spurious detection
 - **Skipped stops** — express services that bypass stations break the counting
-- **No station mapping** — there is no station data structure yet; this depends on a "select route + direction + origin/destination before boarding" flow
+- **Passenger-supplied stop count** — a miscount can't be detected, because nothing else in the system knows where the train is
+- **Background counting depends on location permission** — see above. Declining it makes the app foreground-only.
+- **Battery cost is unmeasured** — 50 Hz motion sampling plus a background location session, held for a whole commute, is not free. Nothing has been profiled yet.
+- **No station mapping** — there is no station data structure yet
 - **Uncalibrated thresholds** — these must be tuned against real ride data; theoretical values are not trustworthy
 
 ## Related work
@@ -54,9 +72,10 @@ Both are tied to specific networks or closed products. No public open-source lib
 
 ## Roadmap
 
-- [ ] **MVP** — accelerometer-only state machine plus CSV export
+- [x] **MVP** — accelerometer-only state machine plus CSV export
 - [ ] Collect real ride data; validate and tune thresholds
-- [ ] Design the station data structure (GTFS format under consideration)
+- [ ] Design the station data structure to replace the manual stop count (GTFS format under consideration)
+- [ ] Measure and reduce battery cost over a full commute
 - [ ] Layer in gyroscope data if needed, to resolve direction on branching lines
 - [ ] Dwell-time filtering to reject unscheduled stops
 - [ ] Publish a sample dataset and development notes
@@ -64,10 +83,11 @@ Both are tied to specific networks or closed products. No public open-source lib
 ## Development
 
 - Xcode 16 or later
-- iOS 16.0+ (Swift Charts is used for the live waveform)
-- Swift / SwiftUI
-- Localized in English, Traditional Chinese, and Japanese via a String Catalog
-  (`TrackSense/Resources/Localizable.xcstrings`)
+- iOS 16.2+ (Swift Charts for the waveform, ActivityKit for the Live Activity)
+- Swift / SwiftUI, no third-party dependencies
+- Two targets: the app, and a widget extension for the Live Activity
+- Localized in English, Traditional Chinese, and Japanese via String Catalogs
+- Native iOS Settings styling: inset-grouped lists, opaque cards, no custom chrome
 
 ```bash
 git clone <repo-url>
@@ -75,7 +95,7 @@ cd TrackSense
 open TrackSense.xcodeproj
 ```
 
-> **A physical device is required.** The simulator has no real accelerometer — running there produces nothing but a flat line.
+> **A physical device is required.** The simulator has no real accelerometer — running there produces nothing but a flat line — and Live Activities can't be exercised there either.
 > Device deployment also requires setting your own Development Team in the target's build settings.
 
 ## License

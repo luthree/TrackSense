@@ -1,36 +1,907 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Home screen placeholder" : {
-      "comment" : "Subtitle on the blank home screen, shown until the waveform view lands.",
+    "%lld" : {
+
+    },
+    "About" : {
+      "comment" : "Tab bar label and navigation title for the about screen.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ホーム画面のプレースホルダー"
+            "value" : "このアプリについて"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "首頁畫面預留位置"
+            "value" : "關於"
           }
         }
       }
     },
-    "Nothing here yet" : {
-      "comment" : "Title on the blank home screen placeholder.",
+    "Accuracy" : {
+      "comment" : "About screen section heading for the uncalibrated-thresholds warning.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "まだ何もありません"
+            "value" : "精度"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "尚無內容"
+            "value" : "準確度"
+          }
+        }
+      }
+    },
+    "Add a stop" : {
+      "comment" : "Accessibility label for the plus button on the stop picker.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "駅を1つ増やす"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "增加一站"
+          }
+        }
+      }
+    },
+    "Alerts" : {
+      "comment" : "Settings section heading for the alert toggles.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提醒"
+          }
+        }
+      }
+    },
+    "Arrival haptic" : {
+      "comment" : "Settings toggle: whether reaching the destination vibrates.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到着時の触覚"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抵達震動"
+          }
+        }
+      }
+    },
+    "Arrivals" : {
+      "comment" : "Readout: how many moving-to-stopped transitions the detector has counted.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到着回数"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到站次數"
+          }
+        }
+      }
+    },
+    "Arrived" : {
+      "comment" : "Badge shown once the trip has counted down to zero stops.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到着"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已抵達"
+          }
+        }
+      }
+    },
+    "Background counting is off. TrackSense asks for location access only to keep running — it never reads your position, and underground there is none to read. Without it, counting stops shortly after you leave the app." : {
+      "comment" : "Shown when location access was declined, so sensing cannot survive backgrounding. Explains why the permission is asked for at all.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バックグラウンドでの計数がオフです。TrackSense が位置情報の許可を求めるのは実行を維持するためだけで、位置そのものは読み取りません（地下では取得もできません）。許可がないと、アプリを離れて間もなく計数が止まります。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "背景計數已關閉。TrackSense 要求定位權限只是為了維持執行，從不讀取你的位置 —— 而且在地下也讀不到。沒有它，離開 App 後很快就會停止計數。"
+          }
+        }
+      }
+    },
+    "Clear" : {
+      "comment" : "Button that empties the event log.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "消去"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除"
+          }
+        }
+      }
+    },
+    "Close" : {
+      "comment" : "Accessibility label for the icon-only close button on the settings sheet.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "閉じる"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉"
+          }
+        }
+      }
+    },
+    "Counts a stop as though the detector had seen one." : {
+      "comment" : "Explains what the simulate-a-stop button does.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検出器が1駅を検知したものとして数えます。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當作偵測器看到一站來計數。"
+          }
+        }
+      }
+    },
+    "Destination (optional)" : {
+      "comment" : "Label above the destination text field on the setup card.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目的地（任意）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目的地（選填）"
+          }
+        }
+      }
+    },
+    "Detecting subway arrivals from motion alone." : {
+      "comment" : "Tagline under the app name on the about screen.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モーションだけで地下鉄の到着を検出。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只靠動作訊號偵測捷運到站。"
+          }
+        }
+      }
+    },
+    "Developer options" : {
+      "comment" : "Heading of the hidden developer section on the about screen.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開発者オプション"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開發者選項"
+          }
+        }
+      }
+    },
+    "Device motion is unavailable. TrackSense needs a physical iPhone — the simulator has no accelerometer." : {
+      "comment" : "Shown when CMMotionManager reports device motion is not available.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デバイスモーションを利用できません。TrackSense には実機の iPhone が必要です。シミュレータには加速度センサーがありません。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無法取得裝置動作資料。TrackSense 需要實體 iPhone —— 模擬器沒有加速度計。"
+          }
+        }
+      }
+    },
+    "Diagnostics" : {
+      "comment" : "Developer options section heading.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "診断"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "診斷"
+          }
+        }
+      }
+    },
+    "End trip" : {
+      "comment" : "Button that stops recording and ends the Live Activity.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "乗車を終了"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結束行程"
+          }
+        }
+      }
+    },
+    "Event log" : {
+      "comment" : "Developer options: link to the diagnostic log, and its screen title.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "イベントログ"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "事件記錄"
+          }
+        }
+      }
+    },
+    "Export" : {
+      "comment" : "Accessibility label for the icon-only share button in the event log toolbar.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "書き出す"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯出"
+          }
+        }
+      }
+    },
+    "Export CSV" : {
+      "comment" : "Share button for the recorded calibration data.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CSV を書き出す"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匯出 CSV"
+          }
+        }
+      }
+    },
+    "Home" : {
+      "comment" : "Tab bar label for the trip screen.",
+      "extractionState" : "stale",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ホーム"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "首頁"
+          }
+        }
+      }
+    },
+    "How it works" : {
+      "comment" : "About screen section heading.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仕組み"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "運作方式"
+          }
+        }
+      }
+    },
+    "How many stops?" : {
+      "comment" : "Title of the home screen setup card.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "何駅乗りますか？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要搭幾站？"
+          }
+        }
+      }
+    },
+    "Live Activities are off for TrackSense, so the Dynamic Island will not update. Stops are still counted in the app." : {
+      "comment" : "Shown when ActivityAuthorizationInfo reports Live Activities are disabled.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TrackSense のライブアクティビティがオフのため、ダイナミックアイランドは更新されません。アプリ内では駅数を数え続けます。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TrackSense 的「即時動態」已關閉，動態島不會更新。App 內仍會照常計算站數。"
+          }
+        }
+      }
+    },
+    "Live Activity" : {
+      "comment" : "Settings toggle: whether the trip appears in the Dynamic Island and Lock Screen.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブアクティビティ"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即時動態"
+          }
+        }
+      }
+    },
+    "Magnitude (g)" : {
+      "comment" : "Waveform chart Y axis label.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加速度の大きさ（g）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加速度大小（g）"
+          }
+        }
+      }
+    },
+    "MIT licensed open-source project" : {
+      "comment" : "About screen footer.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MIT ライセンスのオープンソースプロジェクト"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MIT 授權的開源專案"
+          }
+        }
+      }
+    },
+    "Moving" : {
+      "comment" : "Classified state: the carriage is under way.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "走行中"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行駛中"
+          }
+        }
+      }
+    },
+    "Name your stop" : {
+      "comment" : "Placeholder in the destination text field.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "降りる駅の名前"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "為下車站命名"
+          }
+        }
+      }
+    },
+    "New trip" : {
+      "comment" : "Button that clears a finished trip and returns to the stop picker.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい乗車"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新行程"
+          }
+        }
+      }
+    },
+    "No events yet" : {
+      "comment" : "Empty state of the event log.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "イベントはまだありません"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無事件"
+          }
+        }
+      }
+    },
+    "No network. No GPS. Nothing leaves your device." : {
+      "comment" : "The project's one-line privacy claim, on the about screen.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ネットワーク不要。GPS 不要。データが端末から出ることはありません。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不連網。不用 GPS。沒有任何資料離開你的裝置。"
+          }
+        }
+      }
+    },
+    "No route map in this version. Enter how many stops you are riding and TrackSense counts them from motion alone — no network, no GPS." : {
+      "comment" : "Explains why the setup card asks for a number instead of showing a line map.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このバージョンに路線図はありません。乗る駅数を入力すると、TrackSense はモーションだけで数えます。ネットワークも GPS も不要です。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此版本不內建路線圖。輸入你要搭幾站，TrackSense 只靠動作訊號幫你數 —— 不需網路，也不需 GPS。"
+          }
+        }
+      }
+    },
+    "Recorded motion data" : {
+      "comment" : "Share sheet preview title for the exported CSV.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記録したモーションデータ"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已記錄的動作資料"
+          }
+        }
+      }
+    },
+    "Recording" : {
+      "comment" : "Accessibility label for the pulsing dot shown while the sensor is live.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記録中"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記錄中"
+          }
+        }
+      }
+    },
+    "Remove a stop" : {
+      "comment" : "Accessibility label for the minus button on the stop picker.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "駅を1つ減らす"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "減少一站"
+          }
+        }
+      }
+    },
+    "Samples" : {
+      "comment" : "Readout: how many raw samples the current recording holds.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サンプル数"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取樣數"
+          }
+        }
+      }
+    },
+    "Settings" : {
+      "comment" : "Accessibility label for the gear button on the home screen, and the settings screen title.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定"
+          }
+        }
+      }
+    },
+    "Show the trip in the Dynamic Island and on the Lock Screen." : {
+      "comment" : "Explains the Live Activity toggle.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダイナミックアイランドとロック画面に乗車状況を表示します。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在動態島與鎖定畫面顯示行程。"
+          }
+        }
+      }
+    },
+    "Simulate a stop" : {
+      "comment" : "Developer action: counts a stop as though the detector had seen one.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 駅を疑似カウント"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模擬一站"
+          }
+        }
+      }
+    },
+    "Start a trip first" : {
+      "comment" : "Why the simulate-a-stop button is disabled.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先に乗車を開始してください"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請先開始行程"
+          }
+        }
+      }
+    },
+    "Start trip" : {
+      "comment" : "Primary button on the home screen setup card.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "乗車を開始"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開始行程"
+          }
+        }
+      }
+    },
+    "Stopped" : {
+      "comment" : "Classified state: the carriage is standing still.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停車中"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止中"
+          }
+        }
+      }
+    },
+    "stops" : {
+      "comment" : "Unit caption under the big stop count on the setup card.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "駅"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "站"
+          }
+        }
+      }
+    },
+    "Stops left" : {
+      "comment" : "Counter caption: stops still to go before the destination.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "残りの駅"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剩餘站數"
+          }
+        }
+      }
+    },
+    "Stops passed" : {
+      "comment" : "Counter caption: arrivals detected so far this trip.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通過した駅"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已過站數"
+          }
+        }
+      }
+    },
+    "Stops to destination" : {
+      "comment" : "Accessibility label for the stop count on the setup card.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目的地までの駅数"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "到目的地的站數"
+          }
+        }
+      }
+    },
+    "The detection thresholds have not been calibrated against real rides yet. Treat the count as an experiment rather than a guarantee, and don't rely on it for a stop you can't afford to miss." : {
+      "comment" : "Standing accuracy disclaimer until step 5 produces real data.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "検出しきい値は実際の乗車データで校正されていません。この計数は実験的なもので、保証ではありません。乗り過ごせない駅で頼らないでください。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "偵測門檻尚未用真實乘車資料校準。請把計數當成實驗結果而非保證，不要用它來趕一班錯過就麻煩的車。"
+          }
+        }
+      }
+    },
+    "The motion sensor stopped sending data. Start the trip again." : {
+      "comment" : "Shown when CoreMotion delivers an error mid-recording.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モーションセンサーがデータを送らなくなりました。もう一度乗車を開始してください。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "動作感測器已停止提供資料，請重新開始行程。"
+          }
+        }
+      }
+    },
+    "This is your stop" : {
+      "comment" : "Body of the Live Activity arrival alert — the alert that expands the Dynamic Island.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "降車駅です"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這站就是你的目的地"
+          }
+        }
+      }
+    },
+    "Thresholds" : {
+      "comment" : "Developer options: read-only list of the detection thresholds.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "しきい値"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "門檻值"
+          }
+        }
+      }
+    },
+    "Thresholds are uncalibrated" : {
+      "comment" : "Standing disclaimer under the readouts until real ride data exists.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "しきい値は未校正"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "門檻值尚未校準"
+          }
+        }
+      }
+    },
+    "Time (s)" : {
+      "comment" : "Waveform chart X axis label.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時間（秒）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "時間（秒）"
           }
         }
       }
@@ -38,6 +909,210 @@
     "TrackSense" : {
       "comment" : "App name. Never translated.",
       "shouldTranslate" : false
+    },
+    "TrackSense never reads your position. iOS only lets an app keep reading motion sensors in the background while a location session is running, so location is requested for one reason: to keep counting while you use other apps. Underground there is no position to read anyway." : {
+      "comment" : "The honest explanation for why a no-GPS app asks for location access.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TrackSense が位置を読み取ることはありません。iOS は位置情報セッションが動作している間だけ、バックグラウンドでのモーションセンサー読み取りを許可します。位置情報を求める理由はそれだけで、他のアプリを使っている間も駅数を数え続けるためです。そもそも地下では位置を取得できません。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TrackSense 從不讀取你的位置。iOS 只有在定位工作階段執行中，才允許 App 在背景繼續讀取動作感測器 —— 索取定位權限只為了這一件事：讓你使用其他 App 時仍能繼續計算站數。而且在地下本來就讀不到位置。"
+          }
+        }
+      }
+    },
+    "TrackSense samples the accelerometer 50 times a second and watches how much the acceleration varies. A lot of variation means the carriage is moving; very little means it has stopped. Every moving-to-stopped transition counts as one stop." : {
+      "comment" : "Plain-language description of the detection algorithm.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TrackSense は加速度センサーを毎秒 50 回読み取り、加速度のばらつきを見ています。ばらつきが大きければ走行中、ごく小さければ停車中です。「走行 → 停車」の変化が 1 駅として数えられます。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TrackSense 每秒讀取加速度計 50 次，觀察加速度的變化量。變化大代表車廂正在行駛，變化極小代表已經停下。每一次「行駛 → 停止」的轉換就算一站。"
+          }
+        }
+      }
+    },
+    "Turn off developer options" : {
+      "comment" : "Button that hides the developer section again.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開発者オプションをオフにする"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉開發者選項"
+          }
+        }
+      }
+    },
+    "Uncalibrated — never measured against a real ride." : {
+      "comment" : "Warning above the read-only threshold list.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未校正 —— 実際の乗車で測定したことはありません。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未校準 —— 從未用真實乘車資料量測過。"
+          }
+        }
+      }
+    },
+    "Variance" : {
+      "comment" : "Readout: the sliding-window variance the classification is based on.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分散"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "變異數"
+          }
+        }
+      }
+    },
+    "Version %@" : {
+      "comment" : "About screen footer. %@ is the marketing version and build number.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バージョン %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "版本 %@"
+          }
+        }
+      }
+    },
+    "Vibrate when you reach your stop, if the app is on screen." : {
+      "comment" : "Explains the arrival haptic toggle, including when it does nothing.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "降車駅に着いたときに振動します（アプリが画面に表示されている場合）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抵達下車站時震動（App 需在畫面上）。"
+          }
+        }
+      }
+    },
+    "Waiting" : {
+      "comment" : "Classified state: the variance window has not filled yet.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待機中"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待中"
+          }
+        }
+      }
+    },
+    "Waiting for motion data" : {
+      "comment" : "Placeholder inside the waveform chart before any samples arrive.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モーションデータを待っています"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待動作資料"
+          }
+        }
+      }
+    },
+    "Why location access" : {
+      "comment" : "About screen section heading for the location permission explanation.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "位置情報が必要な理由"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "為什麼需要定位權限"
+          }
+        }
+      }
+    },
+    "You can leave TrackSense now. It keeps counting stops in the background and alerts you when you arrive." : {
+      "comment" : "Shown while a trip runs and background sensing is available — the normal case.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TrackSense を離れて大丈夫です。バックグラウンドで駅数を数え続け、到着時にお知らせします。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你可以離開 TrackSense 了。它會在背景繼續數站，到站時提醒你。"
+          }
+        }
+      }
+    },
+    "Your stop" : {
+      "comment" : "Fallback used when the passenger did not name their destination.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "降車駅"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的下車站"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

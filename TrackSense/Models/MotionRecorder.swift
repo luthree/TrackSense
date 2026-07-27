@@ -1,0 +1,258 @@
+//
+//  MotionRecorder.swift
+//  TrackSense
+//
+
+import Combine
+import CoreMotion
+import Foundation
+
+/// Owns the single `CMMotionManager` and drives the 50 Hz pipeline into `StateDetector`.
+///
+/// Two output paths, deliberately kept apart:
+///
+/// - **Display** — `displayPoints`, `state`, `currentVariance` and the counters, all
+///   republished on the main thread at `Thresholds.displayRefreshRate`. Nothing is ever
+///   published at the sensor rate.
+/// - **Raw** — the complete `[ClassifiedSample]` recording, which stays off the publisher
+///   entirely and is pulled only when the CSV export asks for it.
+///
+/// `@Observable` would be the natural fit here, but it is iOS 17+ and this project's
+/// floor is iOS 16 — hence `ObservableObject`.
+final class MotionRecorder: ObservableObject {
+
+    /// Why recording could not start or had to stop. Deliberately not a user-facing
+    /// string: the view owns the wording so it stays in the string catalog.
+    enum Issue: Equatable {
+        case motionUnavailable
+        case sensorFailure
+    }
+
+    // MARK: - Display path (main thread only)
+
+    @Published private(set) var displayPoints: [DisplayPoint] = []
+    @Published private(set) var state: MotionState = .unknown
+    @Published private(set) var currentVariance: Double = 0
+    @Published private(set) var arrivalCount = 0
+    @Published private(set) var sampleCount = 0
+    @Published private(set) var isRecording = false
+    @Published private(set) var issue: Issue?
+
+    private(set) var recordingStartedAt = Date()
+
+    // MARK: - Sensing
+
+    private let motionManager = CMMotionManager()
+
+    /// CoreMotion must not deliver 50 Hz updates on the main queue — the handler would
+    /// contend with UI work. This serial queue backs `motionQueue`, which means every
+    /// property in the section below is confined to it.
+    private let processingQueue = DispatchQueue(label: "com.tracksense.motion-processing")
+
+    private lazy var motionQueue: OperationQueue = {
+        let queue = OperationQueue()
+        queue.name = "com.tracksense.motion-updates"
+        queue.maxConcurrentOperationCount = 1
+        queue.underlyingQueue = processingQueue
+        return queue
+    }()
+
+    // MARK: - Processing-queue state
+
+    private let detector = StateDetector()
+    private var recorded: [ClassifiedSample] = []
+    private var displayRing: [DisplayPoint] = []
+    private var bucketPeak = 0.0
+    private var bucketCount = 0
+    private var nextPointID = 0
+    /// `CMDeviceMotion.timestamp` counts from device boot; this rebases it to the session.
+    private var referenceTimestamp: TimeInterval?
+    /// Previous sample's raw timestamp, used to spot a delivery gap.
+    private var lastTimestamp: TimeInterval?
+    private var latestState: MotionState = .unknown
+    private var latestVariance = 0.0
+    private var arrivals = 0
+
+    private var displayTimer: Timer?
+
+    deinit {
+        motionManager.stopDeviceMotionUpdates()
+        displayTimer?.invalidate()
+    }
+
+    // MARK: - Control
+
+    func start() {
+        guard !isRecording else { return }
+        guard motionManager.isDeviceMotionAvailable else {
+            issue = .motionUnavailable
+            EventLog.shared.log(.sensor, "Device motion unavailable")
+            return
+        }
+
+        issue = nil
+        recordingStartedAt = Date()
+
+        processingQueue.sync {
+            detector.reset()
+            recorded = []
+            displayRing.removeAll(keepingCapacity: true)
+            bucketPeak = 0
+            bucketCount = 0
+            nextPointID = 0
+            referenceTimestamp = nil
+            lastTimestamp = nil
+            latestState = .unknown
+            latestVariance = 0
+            arrivals = 0
+        }
+
+        displayPoints = []
+        state = .unknown
+        currentVariance = 0
+        arrivalCount = 0
+        sampleCount = 0
+        isRecording = true
+
+        motionManager.deviceMotionUpdateInterval = Thresholds.sampleInterval
+        motionManager.startDeviceMotionUpdates(to: motionQueue) { [weak self] motion, error in
+            guard let self else { return }
+            guard let motion, error == nil else {
+                EventLog.shared.log(.sensor, "CoreMotion stopped delivering: \(error?.localizedDescription ?? "no data")")
+                DispatchQueue.main.async {
+                    self.issue = .sensorFailure
+                    self.stop()
+                }
+                return
+            }
+            self.ingest(motion)
+        }
+
+        startDisplayTimer()
+    }
+
+    func stop() {
+        guard isRecording else { return }
+        motionManager.stopDeviceMotionUpdates()
+        displayTimer?.invalidate()
+        displayTimer = nil
+        isRecording = false
+        publishSnapshot()
+        EventLog.shared.log(.sensor, "Recording stopped, \(sampleCount) samples")
+    }
+
+    /// Suspends the display republish while nothing is watching it.
+    ///
+    /// The sensing pipeline is untouched — samples keep arriving, the state machine keeps
+    /// running, arrivals keep being counted. Only the 12.5 Hz snapshot to the main thread
+    /// stops, which is pure waste once the app is backgrounded and matters on a battery
+    /// that now has to last a whole commute.
+    func setDisplayUpdatesEnabled(_ enabled: Bool) {
+        guard isRecording else { return }
+        if enabled {
+            startDisplayTimer()
+            publishSnapshot()
+        } else {
+            displayTimer?.invalidate()
+            displayTimer = nil
+        }
+    }
+
+    /// Snapshots the raw recording for export. Copy-on-write means this is a retain, not
+    /// a copy of the whole buffer.
+    func makeCSVFile() -> MotionCSVFile {
+        let samples = processingQueue.sync { recorded }
+        return MotionCSVFile(
+            filename: CSVExporter.filename(startedAt: recordingStartedAt),
+            samples: samples
+        )
+    }
+
+    // MARK: - Pipeline (processing queue)
+
+    private func ingest(_ motion: CMDeviceMotion) {
+        if referenceTimestamp == nil { referenceTimestamp = motion.timestamp }
+        let reference = referenceTimestamp ?? motion.timestamp
+
+        // A gap means CoreMotion stopped delivering — the app was suspended. Restarting
+        // the detector matters for correctness, not tidiness: a window holding samples
+        // from both sides of a five-minute gap has a variance that describes nothing, and
+        // the moving → stopped edge it produces would be counted as a station the
+        // passenger never passed.
+        if let last = lastTimestamp, motion.timestamp - last > Thresholds.maximumSampleGap {
+            let gap = motion.timestamp - last
+            EventLog.shared.log(.sensor, String(format: "Delivery gap %.1f s — detector reset", gap))
+            detector.reset()
+        }
+        lastTimestamp = motion.timestamp
+
+        let acceleration = motion.userAcceleration
+        let sample = MotionSample(
+            timestamp: motion.timestamp - reference,
+            x: acceleration.x,
+            y: acceleration.y,
+            z: acceleration.z
+        )
+
+        let result = detector.process(sample)
+        recorded.append(
+            ClassifiedSample(sample: sample, variance: result.variance, state: result.state)
+        )
+
+        latestState = result.state
+        latestVariance = result.variance
+        if result.didArrive { arrivals += 1 }
+
+        accumulateDisplayPoint(from: sample)
+    }
+
+    /// Collapses `displayDownsampleFactor` raw samples into one chart point, keeping the
+    /// bucket's peak rather than its mean — magnitude is non-negative, so the peak reads
+    /// as an envelope and keeps vibration visible instead of averaging it away.
+    private func accumulateDisplayPoint(from sample: MotionSample) {
+        bucketPeak = max(bucketPeak, sample.magnitude)
+        bucketCount += 1
+        guard bucketCount >= Thresholds.displayDownsampleFactor else { return }
+
+        displayRing.append(
+            DisplayPoint(id: nextPointID, time: sample.timestamp, magnitude: bucketPeak)
+        )
+        nextPointID += 1
+        if displayRing.count > Thresholds.displayPointCount {
+            displayRing.removeFirst(displayRing.count - Thresholds.displayPointCount)
+        }
+
+        bucketPeak = 0
+        bucketCount = 0
+    }
+
+    // MARK: - Publishing (main thread)
+
+    private func startDisplayTimer() {
+        displayTimer?.invalidate()
+        let timer = Timer(timeInterval: 1 / Thresholds.displayRefreshRate, repeats: true) { [weak self] _ in
+            self?.publishSnapshot()
+        }
+        // `.common` so the waveform keeps updating while a scroll is in flight.
+        RunLoop.main.add(timer, forMode: .common)
+        displayTimer = timer
+    }
+
+    private func publishSnapshot() {
+        let snapshot = processingQueue.sync {
+            (
+                points: displayRing,
+                state: latestState,
+                variance: latestVariance,
+                arrivals: arrivals,
+                count: recorded.count
+            )
+        }
+
+        displayPoints = snapshot.points
+        state = snapshot.state
+        currentVariance = snapshot.variance
+        arrivalCount = snapshot.arrivals
+        sampleCount = snapshot.count
+    }
+}

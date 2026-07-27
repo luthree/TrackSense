@@ -3,9 +3,12 @@
 > iOS app: detecting subway arrivals from accelerometer motion — no network, no GPS,
 > no dependency on any specific transit system's location data.
 
-**Current status: a blank skeleton. No sensing logic has been implemented yet.**
-It compiles and runs, but the screen is a placeholder.
-If you're here to write code, jump to [Current work](#current-work-blank-app--mvp).
+**Current status: the MVP is implemented and completely uncalibrated.**
+The whole pipeline runs — 50 Hz sensing, sliding-window state machine, live waveform,
+stop counting, Live Activity / Dynamic Island, CSV export. Every threshold in it is a
+guess that has never met a real train. The outstanding MVP work is
+[step 5](#5-on-device-recording-and-calibration--not-done) (record real rides, tune the
+thresholds) and setting a signing team.
 
 ---
 
@@ -22,12 +25,35 @@ consumer app.
 
 ## Target platform and hard constraints
 
-- **iOS 16+**. This floor is set by Swift Charts (the live waveform view).
-  Don't lower it for the sake of compatibility.
+- **iOS 16.2+.** The floor was originally 16.0, set by Swift Charts. It moved to 16.2
+  when Live Activities arrived: ActivityKit needs 16.1, and its non-deprecated
+  `ActivityContent` / `AlertConfiguration` API needs 16.2. Don't lower it.
 - Language: Swift / SwiftUI
+- **The look is iOS Settings: flat grouped background, opaque cards, generous corner
+  radius, tinted icon tiles.** All of it lives in `Theme.swift` — `cardSurface()`,
+  `fieldSurface()`, `PageBackground`, `SettingsIcon`, and the `Theme` constants. Surfaces
+  are solid on purpose: a card you can see through reads as something floating *over*
+  content, and on these screens the card **is** the content. An earlier revision used
+  translucent Liquid Glass panels throughout; that was replaced, so don't reintroduce
+  `glassEffect` on a panel.
+- **Liquid Glass survives only where the system puts it.** iOS 26 renders icon-only
+  toolbar items as circular glass by itself — which is what Settings does too. Nothing in
+  this project asks for it.
+- **Settings-shaped screens are a plain inset-grouped `List`, not hand-built cards.** The
+  system already draws the radii, inset separators, press highlights and dark-mode fills,
+  and a hand-rolled version drifts from it every release. It also makes the whole row
+  tappable, which hand-built rows got wrong.
+- **No drop shadows.** Buttons are `.bordered` / `.borderedProminent`; cards have none.
+- **A card that appears or disappears animates with `.cardReveal` and `.cardAppear`.**
+- **One screen, no tab bar.** The home screen *is* the app. The gear in its toolbar
+  presents Settings as a **sheet** — settings are a detour from the trip, not a place in
+  it, and sliding back down leaves the home screen exactly as it was. Settings carries its
+  own `NavigationStack`, so About and the developer options push *inside* the sheet.
+  Toolbar buttons are icon-only `Label`s, which is what makes iOS 26 render them as
+  circular glass — the shape comes from the system, so don't hand-roll it.
 - **A physical device is mandatory for testing.** The simulator has no real
   accelerometer — it produces nothing but a flat line — and permission-related failures
-  never surface there.
+  never surface there. Live Activities cannot be exercised there either.
 
 ## Core technical approach
 
@@ -37,18 +63,118 @@ consumer app.
 ### Sensing layer
 
 - `CMMotionManager.deviceMotion`, using `userAcceleration` (gravity already removed)
-- Sample rate: 50 Hz
+- Sample rate: 50 Hz, delivered on a dedicated serial queue
 
 ### Signal processing and state classification
 
 - Feature: magnitude of the acceleration vector, `sqrt(x² + y² + z²)`
 - Variance computed over a sliding window (~1 second / 50 samples)
-- Variance above threshold → "moving"; otherwise → "stopped / at station"
-- A "moving → stopped" transition marks one arrival event
+- **Two thresholds, not one.** Above `movingVariance` reads as moving, below
+  `stoppedVariance` reads as stopped, and the band between them holds whatever state was
+  already in force. Without that hysteresis a signal sitting on a single boundary flips
+  the state 50 times a second.
+- **A candidate state must hold before it is accepted** — 2 s for moving, 3 s for
+  stopped. This is debouncing against momentary spikes. It is *not* dwell-time filtering:
+  no attempt is made to tell a station from a signal stop.
+- A gap between samples longer than 0.5 s means CoreMotion stopped delivering — in
+  practice the app was suspended. The window is restarted rather than allowed to straddle
+  the gap, because a window holding samples from both sides of it produces a variance
+  that describes nothing, and the edge that falls out would be counted as a station the
+  passenger never passed.
+- A "moving → stopped" transition marks one arrival event. A transition out of the
+  initial "unknown" state does not.
 
 Machine learning is deliberately excluded for now. First establish how far pure signal
 processing can get, so there's a baseline against which a model's added value can
 actually be measured.
+
+### Counting stops
+
+There is still no station data structure. The passenger enters how many stops they are
+riding before boarding, and arrival events count it down. That is the whole of it — no
+line, no station list, no timetable. It exists because "how many stops left" needs a
+denominator, and it is not a substitute for [roadmap item 3](#roadmap).
+
+### Background execution
+
+**The usage model is the requirement.** Set the stop count, put TrackSense away, watch a
+video or listen to music, get told when to get off. Nobody watches a waveform for twenty
+minutes, so an app that only counts while it is frontmost is not a product. Everything
+below follows from that.
+
+iOS has exactly one sanctioned way to keep an app running long enough: the `location`
+background mode. `BackgroundContinuation` starts `CLLocationManager` at the coarsest
+accuracy available, with `pausesLocationUpdatesAutomatically = false` (a paused manager
+stops holding the app awake) and `allowsBackgroundLocationUpdates = true` — and then
+**discards every fix it receives**.
+
+This is not a positioning feature and must not be allowed to become one:
+
+- `didUpdateLocations` deliberately does nothing. Reading the fix would make the "no GPS"
+  claim false.
+- Underground there is no fix to read anyway, which is the project's whole premise.
+- The detection algorithm remains 100% accelerometer. CoreLocation contributes no input
+  to it whatsoever.
+
+An earlier revision of this file rejected this approach, reasoning that touching
+CoreLocation contradicts the premise. That was wrong, and the mistake is worth recording:
+the premise is that *arrival detection* needs no positioning — not that the process may
+never ask iOS to stay alive. `audio` playing silence remains rejected: long-standing App
+Store rejection reason, and it would fight with the music the passenger is actually
+listening to.
+
+**When location access is declined**, the app degrades honestly instead of pretending.
+`BackgroundContinuation.Mode` drops to `.limited`, `beginBackgroundTask` provides roughly
+30 s after backgrounding, and the Live Activity is handed a `staleDate` so **WidgetKit
+marks it stale by itself** — the app will not be alive to say so afterwards, and a Dynamic
+Island reading "2 stops left" that stopped updating four stations ago is worse than one
+admitting it is out of date. The home screen states which mode is in force; in `.limited`
+it also explains what the permission is for, because "why does a no-GPS app want my
+location" is a fair question that deserves answering in the UI and not just the
+App Store listing.
+
+While backgrounded, `MotionRecorder.setDisplayUpdatesEnabled(false)` stops the 12.5 Hz
+republish to the main thread. The sensing pipeline is untouched — this only drops work
+nobody is watching, which matters on a battery that now has to last a whole commute.
+
+### Settings and developer options
+
+The settings sheet holds the alert toggles (`AppSettings`) and the ways through to the
+developer options and About. No app title or version on it: a sheet gets one screenful,
+and a splash header would spend it on nothing.
+
+The app title lives on About, and seven taps on it unlock the developer options — which
+appear as a row one level back, in Settings. The gesture gives a haptic because nothing
+visible happens where the finger is; without it the taps would seem ignored.
+
+Hidden rather than shown because what it unlocks is for working on the app, not for using
+it: a passenger who stumbles into "simulate a stop" mid-journey gets a count that
+silently stops matching reality.
+
+Three notes on what is deliberately *not* there:
+
+- **The thresholds are read-only.** A knob without real data to calibrate against only
+  invites guessing. They graduate to real settings once step 5 has said what the values
+  should be.
+- **There is no arrival-sound toggle.** `AlertConfiguration.AlertSound` has no silent
+  case, so it could not be honoured — a switch that does nothing is worse than no switch.
+- **`EventLog` is a singleton.** The alternative is threading a logger through the
+  sensing pipeline, the lifecycle observer and the view layer, putting diagnostic
+  plumbing into the signature of every type it passes. Nothing is persisted — it answers
+  "what happened on that ride" for the length of a session, and the recorded motion data
+  is what actually matters for calibration.
+
+`simulateStop()` is the only way to exercise the arrival chain — counter, Live Activity,
+haptic, Dynamic Island expansion — at a desk. Keep it working.
+
+### Arrival alert
+
+Reaching the destination fires two things: a `UINotificationFeedbackGenerator` haptic for
+the case where the passenger is looking at the app, and a Live Activity `update` carrying
+an `AlertConfiguration` for the case where they are not. The alert configuration is what
+makes iOS **expand the Dynamic Island** and play its own alert — there is no API for an
+app to expand it directly, so arrival goes through `update` with an alert rather than
+straight to `end`.
 
 ### Known limitations and open problems
 
@@ -56,10 +182,18 @@ These are anticipated design problems, not bugs:
 
 - **False positives**: signal stops, hard braking, carriage sway
 - **Skipped stops**: express services bypassing stations break the counting
+- **Passenger-supplied stop count**: a miscount cannot be detected or recovered from,
+  because nothing else in the system knows where the train is
+- **Background sensing depends on location permission being granted.** Covered above. If
+  it is declined the app is effectively foreground-only, and says so.
+- **Battery cost is unmeasured.** 50 Hz device motion plus a background location session,
+  held for an entire commute, is not free. Nothing has been profiled yet — measure it
+  during step 5, alongside the threshold calibration.
 - **No station mapping**: there is no station data structure yet; this depends on a
   "select route + direction + origin/destination before boarding" flow
 - **Uncalibrated thresholds**: these must be tuned against real ride data;
-  theoretical values are not trustworthy
+  theoretical values are not trustworthy. A synthetic smoke test already suggests
+  `movingVariance` may be set too high — see step 5.
 
 ## Prior art (known comparable solutions — avoid duplicating work)
 
@@ -80,44 +214,85 @@ appears to do this — which is the gap this project positions itself in.
 ```
 TrackSense/
 ├── .gitignore
-├── LICENSE                        # MIT
-├── README.md                      # Public-facing description
-├── CLAUDE.md                      # This file
-├── CLAUDE.local.md                # Developer profile, not version controlled
-├── TrackSense.xcodeproj/          # Hand-written pbxproj, objectVersion 77
-│   └── xcshareddata/xcschemes/    # Shared scheme, buildable from the CLI
-└── TrackSense/                    # File-system synchronized group: new files are
-    │                              # added to the target automatically, no pbxproj edit
+├── LICENSE                            # MIT
+├── README.md                          # Public-facing description
+├── CLAUDE.md                          # This file
+├── CLAUDE.local.md                    # Developer profile, not version controlled
+├── TrackSense.xcodeproj/              # Hand-written pbxproj, objectVersion 77
+│   └── xcshareddata/xcschemes/        # Shared scheme, buildable from the CLI
+├── Config/
+│   ├── TrackSense-Info.plist          # UIBackgroundModes only; see Project settings
+│   └── TrackSenseWidgets-Info.plist   # NSExtension only; see Project settings
+├── Shared/                            # Compiled into BOTH targets
+│   └── TripActivityAttributes.swift   # App ↔ Live Activity contract
+├── TrackSenseWidgets/                 # File-system synchronized group → widget target
+│   ├── TrackSenseWidgetsBundle.swift  # @main WidgetBundle; Live Activity only
+│   ├── TripLiveActivity.swift         # Lock Screen + Dynamic Island presentation
+│   └── Localizable.xcstrings          # The widget's OWN catalog — see Conventions
+└── TrackSense/                        # File-system synchronized group → app target
     ├── App/
-    │   ├── TrackSenseApp.swift    # @main entry point
-    │   └── RootView.swift         # Root view; TabView / flow branching starts here
+    │   ├── TrackSenseApp.swift        # @main entry point
+    │   └── RootView.swift             # Owns TripSession, hosts HomeView
+    ├── Models/
+    │   ├── MotionSample.swift         # Sample, classified sample, display point
+    │   ├── MotionRecorder.swift       # CMMotionManager wrapper, 50 Hz, two output paths
+    │   ├── StateDetector.swift        # Sliding-window variance state machine, MotionState
+    │   ├── Thresholds.swift           # Every magic number, all marked uncalibrated
+    │   ├── Trip.swift                 # Stop counting
+    │   └── TripSession.swift          # Sensing ↔ trip ↔ Live Activity ↔ lifecycle
     ├── Views/
-    │   └── HomeView.swift         # Blank home placeholder, to be replaced by waveform
-    ├── Models/                    # Empty
+    │   ├── HomeView.swift             # The app. Settings gear in its toolbar
+    │   ├── SettingsView.swift         # Sheet: alert toggles, → Developer / → About
+    │   ├── AboutView.swift            # Info + the app title that unlocks developer mode
+    │   ├── DeveloperOptionsView.swift # Log, simulate a stop, threshold readout
+    │   ├── EventLogView.swift         # Developer options → diagnostic log
+    │   ├── TripSetupCard.swift        # Stop picker + start button (the home screen)
+    │   ├── TripProgressCard.swift     # Stops passed / left / progress
+    │   ├── MotionPanel.swift          # State badge, waveform, raw readouts
+    │   ├── WaveformChart.swift        # Live waveform via Swift Charts
+    │   └── Theme.swift                # Settings-style surfaces, icons, animations
+    ├── Services/
+    │   ├── CSVExporter.swift          # Export recorded data
+    │   ├── LiveActivityController.swift  # ActivityKit wrapper
+    │   ├── BackgroundContinuation.swift  # Location-backed background execution
+    │   ├── ArrivalFeedback.swift      # In-app arrival haptic
+    │   ├── EventLog.swift             # In-memory diagnostic log + text export
+    │   ├── AppSettings.swift          # User preferences (alerts)
+    │   └── DeveloperSettings.swift    # The unlock flag
     ├── Resources/
-    │   └── Localizable.xcstrings  # String Catalog: en (source), zh-Hant, ja
-    └── Assets.xcassets/           # AppIcon + AccentColor (both still empty)
+    │   └── Localizable.xcstrings      # String Catalog: en (source), zh-Hant, ja
+    └── Assets.xcassets/               # AppIcon + AccentColor (both still empty)
 ```
 
-**Project settings**: bundle ID `com.tracksense.TrackSense`, deployment target
-iOS 16.0, device family iPhone + iPad, `GENERATE_INFOPLIST_FILE = YES`
-(Info.plist is generated at build time — to add a key, use an `INFOPLIST_KEY_*`
-build setting rather than editing a plist file by hand).
+**Project settings**
 
-### Planned (in implementation order, matching the steps below)
+- Two targets: `TrackSense` (app, `com.tracksense.TrackSense`) and `TrackSenseWidgets`
+  (app extension, `com.tracksense.TrackSense.TrackSenseWidgets`, embedded in PlugIns).
+- Deployment target iOS 16.2, device family iPhone + iPad.
+- `GENERATE_INFOPLIST_FILE = YES` on both, each merged with a small hand-written plist in
+  `Config/`. Prefer an `INFOPLIST_KEY_*` build setting for new keys — but **that
+  mechanism does not cover everything, and it fails silently**. Two keys had to go in a
+  real plist:
+  - `UIBackgroundModes` (app) — it is an array, and `INFOPLIST_KEY_UIBackgroundModes` is
+    dropped without a warning. Verify anything added this way actually landed:
+    `plutil -p <built>.app/Info.plist`.
+  - `NSExtensionPointIdentifier` (widget) — nested under `NSExtension`, so it cannot be
+    expressed as a flat key.
 
-```
-Models/
-├── MotionRecorder.swift    # CMMotionManager wrapper, 50 Hz, kept out of the View layer → step 1
-├── MotionSample.swift      # One sample: timestamp + xyz + magnitude                    → step 1
-├── StateDetector.swift     # Sliding-window variance → moving/stopped state machine     → step 3
-└── Thresholds.swift        # All magic numbers centralized here, later a settings page  → step 3
-Views/
-└── WaveformChart.swift     # Live waveform via Swift Charts                             → step 2
-Services/
-├── CSVExporter.swift       # Export recorded data                                       → step 4
-└── StationMatcher.swift    # Station mapping (route data + count matching)              → roadmap 3
-```
+  Both files sit in `Config/`, outside the synchronized groups, so neither can be picked
+  up as a stray bundle resource.
+- App keys via build settings: `INFOPLIST_KEY_NSMotionUsageDescription` (without it
+  CoreMotion is blocked on device, and the simulator never reports the failure),
+  `INFOPLIST_KEY_NSSupportsLiveActivities`, and
+  `INFOPLIST_KEY_NSLocationWhenInUseUsageDescription` — whose text must keep saying
+  plainly that no position is ever read, because that is the truth and the reviewer will
+  ask.
+- `DEVELOPMENT_TEAM` is still unset. `CODE_SIGN_STYLE = Automatic` alone is not enough;
+  device deployment fails until a team is configured.
+- `Shared/TripActivityAttributes.swift` is a plain file reference with a build file in
+  each target's Sources phase, not a synchronized group. New files added there must be
+  wired into both targets by hand — everything under `TrackSense/` and
+  `TrackSenseWidgets/` is still picked up automatically.
 
 ## Conventions
 
@@ -126,16 +301,25 @@ Services/
   English, for an international developer audience.
   (Conversation with the developer remains in Traditional Chinese.)
 - Variable and function names stay in English (standard Swift practice)
-- **The UI ships in English, Traditional Chinese, and Japanese.** All user-facing
-  strings live in `Resources/Localizable.xcstrings` (a String Catalog). English is the
-  source language, so the key *is* the English text and needs no separate entry —
-  `Text("Nothing here yet")` works untouched. Every new user-facing string must land in
-  the catalog with `zh-Hant` and `ja` before it is considered done; never hard-code a
+- **The UI ships in English, Traditional Chinese, and Japanese.** English is the source
+  language, so the key *is* the English text and needs no separate entry —
+  `Text("Stops left")` works untouched. Every new user-facing string must land in a
+  catalog with `zh-Hant` and `ja` before it is considered done; never hard-code a
   translated literal in a view. `knownRegions` in the pbxproj must list any new locale.
+- **There are two string catalogs, one per bundle.** `TrackSense/Resources/` serves the
+  app; `TrackSenseWidgets/` serves the extension. A string used in the widget resolves
+  against the widget's bundle, so it must be in the widget's catalog — putting it in the
+  app's produces the raw key on the Lock Screen. Strings the app *passes to* ActivityKit
+  (the arrival `AlertConfiguration`) are the reverse case: the app creates them, so they
+  belong to the app's catalog.
+- Use Apple's own zh-Hant and ja terminology for system features (Dynamic Island is
+  動態島 / ダイナミックアイランド, Live Activities is 即時動態 / ライブアクティビティ).
 - When changing the sensing algorithm, validate against real CSV data recorded on a
-  device — never against synthetic data
-- Thresholds and other magic numbers stay centralized, so they can later be exposed
-  as user-adjustable settings
+  device — never against synthetic data. Synthetic input is good for checking that the
+  state machine's *mechanics* are right (transition timing, what counts as an arrival);
+  it says nothing about whether a threshold is.
+- Thresholds and other magic numbers stay centralized in `Thresholds.swift`, so they can
+  later be exposed as user-adjustable settings
 
 ## Keeping this file current
 
@@ -161,72 +345,80 @@ thing to keep honest: it is what the next reader trusts first.
 
 ## Roadmap
 
-1. **MVP**: accelerometer-only state machine + CSV export ← *currently here; expanded below*
-2. Collect real ride data; validate and tune thresholds
-3. Design the station data structure: let the user enter route / direction / stop count
-   before boarding (GTFS format under consideration)
-4. Layer in gyroscope data if needed, to resolve direction on branching lines
-5. Evaluate dwell-time filtering to reject unscheduled stops
-6. Open-source release: sample dataset and development notes
+1. **MVP**: accelerometer-only state machine + CSV export — *built, not yet calibrated*
+2. **Collect real ride data; validate and tune thresholds** ← *currently here*
+3. Design the station data structure to replace the passenger-supplied stop count: let
+   the user pick route / direction / destination (GTFS format under consideration)
+4. Measure and reduce battery cost over a full commute
+5. Layer in gyroscope data if needed, to resolve direction on branching lines
+6. Evaluate dwell-time filtering to reject unscheduled stops
+7. Open-source release: sample dataset and development notes
    (README and MIT LICENSE are done)
 
-## Current work: blank app → MVP
+## Current work: calibration
 
-An executable breakdown of roadmap item 1. The steps depend on each other; follow the
-order. The algorithm itself is not restated here — see
+The build steps below are done; they are kept for the record because the notes explain
+why things are the way they are. The algorithm itself is not restated here — see
 [Core technical approach](#core-technical-approach).
 
-### 0. Remaining project setup (prerequisite for running on a device — not done yet)
+### 0. Project setup — mostly done
 
-- **`INFOPLIST_KEY_NSMotionUsageDescription`**: the usage description CoreMotion
-  requires. Without this key, the first access to `deviceMotion` on a device is blocked
-  by the system — and the simulator never reports this error, so "it compiles"
-  guarantees nothing here.
-- **`DEVELOPMENT_TEAM` and signing**: `CODE_SIGN_STYLE = Automatic` is set but no team
-  is configured, so device deployment fails outright.
-- Optional: `UIBackgroundModes`. Continuing detection while the screen is locked or the
-  app is backgrounded needs a separate background-execution strategy. It heavily affects
-  usability, but it is not required for the MVP.
+- ✅ `NSMotionUsageDescription`, `NSSupportsLiveActivities`,
+  `NSLocationWhenInUseUsageDescription`
+- ❌ **`DEVELOPMENT_TEAM` and signing.** Still the blocker for running on a device.
+- ✅ `UIBackgroundModes = ["location"]` — see
+  [Background execution](#background-execution). Not optional: without it,
+  `allowsBackgroundLocationUpdates = true` raises an exception at runtime.
 
-### 1. MotionRecorder: the sensing layer
+### 1. MotionRecorder: the sensing layer — done
 
-- A single `CMMotionManager` instance, `deviceMotionUpdateInterval = 1.0 / 50`
-- `startDeviceMotionUpdates(to:withHandler:)` with a **dedicated `OperationQueue`** —
-  not the main queue; a 50 Hz handler there will interfere with the UI
-- **iOS 16 constraint: `@Observable` is unavailable (iOS 17 only)** — use
-  `ObservableObject` + `@Published`
-- Publish exactly two paths outward: downsampled display data, and the full raw sample
-  buffer. Don't conflate them.
+- A single `CMMotionManager`, `deviceMotionUpdateInterval = 1.0 / 50`
+- `startDeviceMotionUpdates(to:withHandler:)` on a **dedicated `OperationQueue`** backed
+  by a serial dispatch queue, which is also what confines the pipeline's mutable state
+- **`@Observable` is unavailable below iOS 17** — `ObservableObject` + `@Published`
+  throughout
+- Exactly two paths outward: downsampled display data, and the full raw sample buffer.
+  The raw buffer never goes through the publisher.
 
-### 2. WaveformChart: live waveform
+### 2. WaveformChart: live waveform — done
 
-- **50 Hz must not drive UI redraws directly.** A `@Published` update 50 times per
-  second will drop frames. Approach: keep raw data in a ring buffer and redraw the UI
-  from a 10–15 Hz sampling of it.
-- Plot the magnitude as a single line; three separate axes are harder to read.
+- **50 Hz does not drive UI redraws.** Raw data goes into a ring buffer; a main-thread
+  timer republishes a snapshot at 12.5 Hz.
+- Each display point is the *peak* of its bucket of raw samples, not the mean — magnitude
+  is non-negative, so the peak reads as an envelope and keeps vibration visible.
+- Magnitude plotted as a single line; three separate axes are harder to read.
 
-### 3. StateDetector: the state machine
+### 3. StateDetector: the state machine — done
 
-Implements "Core technical approach § Signal processing and state classification".
-Implementation notes:
+- Ring buffer plus running sums, so variance is O(1) per sample. The sums are recomputed
+  exactly once per wrap, which kills the rounding drift the add/subtract cycle would
+  otherwise accumulate over a long recording.
+- Thresholds are hard-coded in `Thresholds.swift` and **marked uncalibrated**
+- Dwell-time filtering (rejecting unscheduled stops) is still deliberately skipped —
+  wait until real data shows a distinguishable difference
 
-- Hard-code thresholds in `Thresholds.swift` and **mark them as uncalibrated**;
-  revisit once step 5 produces real data
-- Skip dwell-time filtering (rejecting unscheduled stops) for now — wait until real
-  data shows a distinguishable difference
+### 4. CSVExporter — done
 
-### 4. CSVExporter
-
-- Columns at minimum: timestamp, x/y/z, magnitude, and the state classified at the time
-- Use `ShareLink` (available on iOS 16); no need to wrap `UIActivityViewController`
+- Columns: `elapsed_s,x_g,y_g,z_g,magnitude_g,variance,state` — the raw axes *and* the
+  derived magnitude, the variance the detector actually computed, and the state it
+  produced, so a classification can be audited against its own input
+- `ShareLink` with a `FileRepresentation`. `DataRepresentation.suggestedFileName` would be
+  the tidier fit but is iOS 17+, and the filename matters: exports get compared against
+  handwritten arrival times later.
 - **The point of this step is not the feature — it is producing the calibration data for
-  step 5**, so err on the side of recording more raw data
+  step 5.**
 
-### 5. On-device recording and calibration
+### 5. On-device recording and calibration — NOT DONE
 
-- The simulator is entirely useless from here on
-- Note the true arrival times while recording, otherwise there is no ground truth to
-  compare against
+This is the outstanding work. Everything above is unverified against reality until it is.
+
+- The simulator is entirely useless here
+- Note the true arrival times while recording, otherwise there is no ground truth
+- **First thing to check:** a synthetic smoke test put the variance of a 0.12 g uniform
+  vibration at roughly 0.0011, below the current `movingVariance` of 0.0020. Real
+  carriage vibration may well sit in that range, which would mean the threshold is too
+  high and moving is never detected. Confirm or refute against real data before
+  touching it.
 - Feed the real CSV back into tuning the step 3 thresholds
 
 ## Developer profile
