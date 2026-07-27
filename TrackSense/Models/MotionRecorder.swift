@@ -61,6 +61,9 @@ final class MotionRecorder: ObservableObject {
 
     private let detector = StateDetector()
     private var recorded: [ClassifiedSample] = []
+    /// Whether raw samples are kept for export. False for an ordinary passenger, who has
+    /// no use for a CSV and should not be paying ~10 MB an hour of memory for one.
+    private var retainsSamples = false
     private var displayRing: [DisplayPoint] = []
     private var bucketPeak = 0.0
     private var bucketCount = 0
@@ -82,7 +85,9 @@ final class MotionRecorder: ObservableObject {
 
     // MARK: - Control
 
-    func start() {
+    /// - Parameter retainingSamples: whether to keep every raw sample for export. The
+    ///   caller decides; the recorder deliberately knows nothing about developer mode.
+    func start(retainingSamples: Bool) {
         guard !isRecording else { return }
         guard motionManager.isDeviceMotionAvailable else {
             issue = .motionUnavailable
@@ -95,6 +100,7 @@ final class MotionRecorder: ObservableObject {
 
         processingQueue.sync {
             detector.reset()
+            retainsSamples = retainingSamples
             recorded = []
             displayRing.removeAll(keepingCapacity: true)
             bucketPeak = 0
@@ -147,6 +153,10 @@ final class MotionRecorder: ObservableObject {
     /// running, arrivals keep being counted. Only the 12.5 Hz snapshot to the main thread
     /// stops, which is pure waste once the app is backgrounded and matters on a battery
     /// that now has to last a whole commute.
+    ///
+    /// Arrivals and state changes deliberately do **not** come through here — see
+    /// `ingest(_:)`. They are published as they happen, precisely so that turning this off
+    /// cannot freeze the Live Activity.
     func setDisplayUpdatesEnabled(_ enabled: Bool) {
         guard isRecording else { return }
         if enabled {
@@ -195,13 +205,35 @@ final class MotionRecorder: ObservableObject {
         )
 
         let result = detector.process(sample)
-        recorded.append(
-            ClassifiedSample(sample: sample, variance: result.variance, state: result.state)
-        )
+        if retainsSamples {
+            recorded.append(
+                ClassifiedSample(sample: sample, variance: result.variance, state: result.state)
+            )
+        }
 
+        let previousState = latestState
         latestState = result.state
         latestVariance = result.variance
         if result.didArrive { arrivals += 1 }
+
+        // Arrivals and state changes are published the moment they happen, not on the
+        // display timer.
+        //
+        // The timer is stopped while the app is backgrounded — which is exactly when the
+        // Live Activity is the only thing the passenger can see. Routing these through it
+        // meant the count sat frozen in the Dynamic Island for the whole ride and then
+        // jumped by five stops the instant the app was reopened. The timer throttles the
+        // waveform and the raw readouts; it must never gate a semantic event.
+        //
+        // Cheap: the detector's debounce means these fire seconds apart at most.
+        if result.state != previousState || result.didArrive {
+            let state = result.state
+            let count = arrivals
+            DispatchQueue.main.async {
+                self.state = state
+                self.arrivalCount = count
+            }
+        }
 
         accumulateDisplayPoint(from: sample)
     }

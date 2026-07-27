@@ -24,30 +24,24 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
+                // Both toggles in one section, the way Settings groups related rows: one
+                // card, hairline-separated. A section per row to give each its own footer
+                // turned the screen into a column of isolated pills.
+                // One switch, because the parts were never independent — see
+                // `AppSettings.arrivalAlertEnabled`. A bell says what it does without
+                // needing the mechanism explained first.
                 Section {
-                    Toggle(isOn: $settings.liveActivityEnabled) {
+                    Toggle(isOn: $settings.arrivalAlertEnabled) {
                         Label {
-                            Text("Live Activity")
+                            Text("Arrival Alert")
                         } icon: {
-                            SettingsIcon(symbol: "bell.badge.fill")
+                            SettingsIcon(symbol: "bell.fill")
                         }
                     }
                 } header: {
                     Text("Alerts")
                 } footer: {
-                    Text("Show the trip in the Dynamic Island and on the Lock Screen.")
-                }
-
-                Section {
-                    Toggle(isOn: $settings.arrivalHapticEnabled) {
-                        Label {
-                            Text("Arrival haptic")
-                        } icon: {
-                            SettingsIcon(symbol: "iphone.gen3.radiowaves.left.and.right")
-                        }
-                    }
-                } footer: {
-                    Text("Vibrate when you reach your stop, if the app is on screen.")
+                    Text("Be told when to get off. The trip appears as a Live Activity on the Lock Screen and in the Dynamic Island, and arriving expands it with a sound and a vibration — screen on or off. With this off, TrackSense only counts inside the app.")
                 }
 
                 Section {
@@ -56,7 +50,7 @@ struct SettingsView: View {
                             DeveloperOptionsView(session: session)
                         } label: {
                             Label {
-                                Text("Developer options")
+                                Text("Developer Options")
                             } icon: {
                                 SettingsIcon(symbol: "hammer.fill")
                             }
@@ -88,9 +82,9 @@ struct SettingsView: View {
                 }
             }
         }
-        // The grabber, so pulling the sheet down reads as an option rather than
-        // something you have to already know about.
-        .presentationDragIndicator(.visible)
+        // No grabber: the sheet still pulls down to dismiss, but the close button is
+        // right there and the bar was competing with the navigation title for the top
+        // edge.
     }
 }
 

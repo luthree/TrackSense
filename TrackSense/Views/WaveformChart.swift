@@ -41,6 +41,13 @@ struct WaveformChart: View {
         }
         .chartXScale(domain: xDomain)
         .chartYScale(domain: 0...yMaximum)
+        // The window slides while the marks animate, so the oldest point sits fractionally
+        // left of the domain for part of every frame and Swift Charts happily draws it
+        // there — straight out through the side of the card. Clipping to the plot area is
+        // the fix; trimming points would just move the seam.
+        .chartPlotStyle { plotArea in
+            plotArea.clipped()
+        }
         .chartXAxis(.hidden)
         .chartYAxis {
             AxisMarks(position: .trailing, values: .automatic(desiredCount: 3)) {
@@ -83,11 +90,12 @@ extension MotionState {
         }
     }
 
+    /// Shared with the Dynamic Island — see `TripPalette`.
     var tint: Color {
         switch self {
-        case .moving: return .cyan
-        case .stopped: return .orange
-        case .unknown: return .gray
+        case .moving: return TripPalette.moving
+        case .stopped: return TripPalette.stopped
+        case .unknown: return TripPalette.waiting
         }
     }
 

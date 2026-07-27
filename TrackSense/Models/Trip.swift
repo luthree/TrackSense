@@ -17,8 +17,11 @@ struct Trip: Equatable {
     var totalStops: Int
     var stopsPassed: Int = 0
 
-    /// What the stepper offers. An upper bound mostly to keep the control usable.
-    static let stopRange = 1...40
+    /// The bound is two digits, which is what the picker can be typed into and comfortably
+    /// clears the longest metro lines anywhere — Seoul's Line 2 has 50 stations, the
+    /// Central line 49. It was 40 while `+`/`−` was the only way in and tapping was the
+    /// real constraint; that stopped being true once the count could be typed.
+    static let stopRange = 1...99
 
     var stopsLeft: Int { max(0, totalStops - stopsPassed) }
     var hasArrived: Bool { stopsPassed >= totalStops }

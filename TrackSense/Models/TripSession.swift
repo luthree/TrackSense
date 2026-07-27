@@ -24,6 +24,12 @@ final class TripSession: ObservableObject {
 
     @Published private(set) var phase: Phase = .setup
     @Published private(set) var trip: Trip?
+    /// Mirror of the detector's state, republished here rather than read off the recorder.
+    ///
+    /// Views that only need the state — the progress card's tint — would otherwise have
+    /// to observe `MotionRecorder`, and that invalidates on every waveform republish at
+    /// 12.5 Hz. This changes a handful of times per ride.
+    @Published private(set) var motionState: MotionState = .unknown
     /// True when a trip started but the Live Activity could not: usually because the
     /// user has them switched off in Settings. The trip itself is unaffected.
     @Published private(set) var liveActivityUnavailable = false
@@ -73,7 +79,9 @@ final class TripSession: ObservableObject {
         let newTrip = Trip(destination: trimmed, totalStops: totalStops)
 
         lastArrivalCount = 0
-        recorder.start()
+        // Raw samples exist to be calibrated against, which is a developer activity. With
+        // the developer options locked there is nobody to export them to.
+        recorder.start(retainingSamples: DeveloperSettings.shared.isUnlocked)
         guard recorder.isRecording else { return } // `recorder.issue` explains why
 
         trip = newTrip
@@ -82,11 +90,11 @@ final class TripSession: ObservableObject {
 
         background.start()
 
-        guard AppSettings.shared.liveActivityEnabled else {
+        guard AppSettings.shared.arrivalAlertEnabled else {
             // Switched off deliberately, so this is not the "unavailable" case — the home
             // screen's notice is about iOS refusing, not about the passenger choosing.
             liveActivityUnavailable = false
-            EventLog.shared.log(.activity, "Live Activity off in settings")
+            EventLog.shared.log(.activity, "Arrival alert off in settings")
             return
         }
 
@@ -148,6 +156,7 @@ final class TripSession: ObservableObject {
     }
 
     private func handleStateChange(_ state: MotionState) {
+        motionState = state
         guard phase == .running, let trip else { return }
         EventLog.shared.log(.detector, "State → \(state.csvValue)")
         liveActivity.update(trip: trip, motion: state, staleDate: staleDate)
@@ -162,8 +171,18 @@ final class TripSession: ObservableObject {
         background.stop()
         isInBackground = false
 
+        // Saved here rather than on demand: the ride is over, and a calibration recording
+        // that only exists until the app is reopened is worth nothing. No-op when nothing
+        // was retained.
+        RecordingStore.shared.save(recorder.makeCSVFile())
+
         if announcingArrival, let trip {
             EventLog.shared.log(.trip, "Arrived, alerting")
+            // Two halves of one alert. The Live Activity's is the one that matters — it
+            // fires with the screen off — but the Dynamic Island is not visible over a
+            // full-screen app, so the in-app haptic covers that case. Both are already
+            // gated on the same setting: with it off there is no activity to alert
+            // through, and `ArrivalFeedback` checks it too.
             feedback.arrived()
             liveActivity.announceArrival(trip: trip)
         } else {

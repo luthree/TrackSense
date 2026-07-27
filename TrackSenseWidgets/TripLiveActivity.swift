@@ -62,7 +62,7 @@ struct TripLiveActivity: Widget {
                     .monospacedDigit()
                     .foregroundStyle(context.tint)
             }
-            .keylineTint(.cyan)
+            .keylineTint(context.tint)
         }
     }
 }
@@ -78,6 +78,7 @@ private struct LockScreenView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 Image(systemName: isStale ? "zzz" : state.symbolName)
+                    .foregroundStyle(tint)
                 DestinationLabel(destination: attributes.destination)
                 Spacer(minLength: 8)
                 StatusLabel(state: state, isStale: isStale)
@@ -89,6 +90,7 @@ private struct LockScreenView: View {
                 Text(verbatim: "\(state.stopsLeft)")
                     .font(.system(size: 42, weight: .bold, design: .rounded))
                     .monospacedDigit()
+                    .foregroundStyle(tint)
                 if state.hasArrived {
                     Text("Arrived")
                         .font(.headline)
@@ -117,8 +119,7 @@ private struct LockScreenView: View {
     }
 
     private var tint: Color {
-        if isStale { return .secondary }
-        return state.hasArrived ? .green : .cyan
+        isStale ? .secondary : state.tint
     }
 }
 
@@ -194,8 +195,10 @@ private extension ActivityViewContext where Attributes == TripActivityAttributes
         return min(1, Double(state.stopsPassed) / Double(attributes.totalStops))
     }
 
+    /// Grey wins while stale: the motion state is a memory at that point, and colouring
+    /// it as though it were an observation is the lie the stale treatment exists to avoid.
     var tint: Color {
-        if isStale { return .secondary }
-        return state.hasArrived ? .green : .cyan
+        isStale ? .secondary : state.tint
     }
+
 }

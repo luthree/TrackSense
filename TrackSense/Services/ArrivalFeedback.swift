@@ -22,12 +22,12 @@ final class ArrivalFeedback {
     /// Call shortly before `arrived()` when the arrival is foreseeable — the Taptic Engine
     /// takes a moment to spin up, and an unprepared generator fires noticeably late.
     func prepare() {
-        guard AppSettings.shared.arrivalHapticEnabled else { return }
+        guard AppSettings.shared.arrivalAlertEnabled else { return }
         generator.prepare()
     }
 
     func arrived() {
-        guard AppSettings.shared.arrivalHapticEnabled else { return }
+        guard AppSettings.shared.arrivalAlertEnabled else { return }
         generator.notificationOccurred(.success)
     }
 }

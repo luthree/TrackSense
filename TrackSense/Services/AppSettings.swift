@@ -15,32 +15,50 @@ final class AppSettings: ObservableObject {
 
     static let shared = AppSettings()
 
-    /// Whether a trip appears in the Dynamic Island and on the Lock Screen.
+    /// Whether TrackSense tells the passenger anything at all.
     ///
-    /// Off is a legitimate choice — the count still works in the app — but it removes the
-    /// only way to be told about an arrival while looking at something else.
-    @Published var liveActivityEnabled: Bool {
-        didSet { persist(liveActivityEnabled, forKey: Key.liveActivity, oldValue: oldValue) }
+    /// One switch rather than two, because the parts were never independent. The Live
+    /// Activity is what carries the whole feedback system — it puts the count in the
+    /// Dynamic Island, and its `AlertConfiguration` is what expands the island and buzzes
+    /// on arrival with the screen off. Switching the activity off and leaving the alert
+    /// on left nothing to alert *with*; leaving the activity on with the alert off left a
+    /// counter you had to keep looking at, which is precisely the usage model this app
+    /// exists to avoid.
+    ///
+    /// Off means the app still counts, but only for someone watching it.
+    @Published var arrivalAlertEnabled: Bool {
+        didSet { persist(arrivalAlertEnabled, forKey: Key.arrivalAlert, oldValue: oldValue) }
     }
 
-    /// Whether reaching the destination buzzes while the app is on screen. Does not
-    /// affect the Live Activity's own alert, which is the system's to play.
-    @Published var arrivalHapticEnabled: Bool {
-        didSet { persist(arrivalHapticEnabled, forKey: Key.arrivalHaptic, oldValue: oldValue) }
-    }
+    enum Key {
+        static let arrivalAlert = "TrackSense.arrivalAlertEnabled"
 
-    private enum Key {
-        static let liveActivity = "TrackSense.liveActivityEnabled"
-        static let arrivalHaptic = "TrackSense.arrivalHapticEnabled"
+        /// Names this setting used to be stored under. Cleared on reset so the container
+        /// does not accumulate keys nothing reads.
+        static let retired = ["TrackSense.arrivalHapticEnabled", "TrackSense.liveActivityEnabled"]
+
+        /// Everything this app persists, so a reset does not have to guess.
+        static var all: [String] { [arrivalAlert] + retired }
     }
 
     private init() {
         let defaults = UserDefaults.standard
-        // Both default to on: registered here rather than read as `bool(forKey:)`, which
+        // Defaults to on: registered here rather than read as `bool(forKey:)`, which
         // would silently make a missing key mean "off".
-        defaults.register(defaults: [Key.liveActivity: true, Key.arrivalHaptic: true])
-        liveActivityEnabled = defaults.bool(forKey: Key.liveActivity)
-        arrivalHapticEnabled = defaults.bool(forKey: Key.arrivalHaptic)
+        defaults.register(defaults: [Key.arrivalAlert: true])
+        arrivalAlertEnabled = defaults.bool(forKey: Key.arrivalAlert)
+    }
+
+    /// Developer action: back to how the app ships.
+    func resetToDefaults() {
+        let defaults = UserDefaults.standard
+        for key in Key.all {
+            defaults.removeObject(forKey: key)
+        }
+        // Read back rather than assigning `true` directly, so this stays correct if a
+        // registered default ever changes.
+        arrivalAlertEnabled = defaults.bool(forKey: Key.arrivalAlert)
+        EventLog.shared.log(.app, "Settings reset to defaults")
     }
 
     private func persist(_ value: Bool, forKey key: String, oldValue: Bool) {

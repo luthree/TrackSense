@@ -4,16 +4,40 @@
 //
 
 import SwiftUI
+import UIKit
 
 /// Everything unlocked by the seven taps: the diagnostic log, a way to fake an arrival,
 /// and the thresholds currently in force.
 struct DeveloperOptionsView: View {
     @ObservedObject var session: TripSession
     @ObservedObject private var log = EventLog.shared
+    @ObservedObject private var recordings = RecordingStore.shared
     @Environment(\.dismiss) private var dismiss
+    @State private var isConfirmingReset = false
 
     var body: some View {
         List {
+            Section {
+                NavigationLink {
+                    RecordingsView()
+                } label: {
+                    LabeledContent {
+                        Text(verbatim: "\(recordings.recordings.count)")
+                            .monospacedDigit()
+                    } label: {
+                        Label {
+                            Text("Recordings")
+                        } icon: {
+                            SettingsIcon(symbol: "waveform")
+                        }
+                    }
+                }
+            } header: {
+                Text("Calibration Data")
+            } footer: {
+                Text("A recording is saved each time a trip ends, while developer options are on. Nothing is recorded with them off.")
+            }
+
             Section {
                 NavigationLink {
                     EventLogView()
@@ -23,9 +47,9 @@ struct DeveloperOptionsView: View {
                             .monospacedDigit()
                     } label: {
                         Label {
-                            Text("Event log")
+                            Text("Event Log")
                         } icon: {
-                            SettingsIcon(symbol: "list.bullet.rectangle.fill")
+                            SettingsIcon(symbol: "list.bullet")
                         }
                     }
                 }
@@ -34,9 +58,9 @@ struct DeveloperOptionsView: View {
                     session.simulateStop()
                 } label: {
                     Label {
-                        Text("Simulate a stop")
+                        Text("Simulate a Stop")
                     } icon: {
-                        SettingsIcon(symbol: "forward.end.alt.fill")
+                        SettingsIcon(symbol: "forward.end.fill", size: 13)
                     }
                 }
                 .disabled(session.phase != .running)
@@ -69,13 +93,35 @@ struct DeveloperOptionsView: View {
             }
 
             Section {
+                Button(role: .destructive) {
+                    isConfirmingReset = true
+                } label: {
+                    Text("Reset All Data")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                // Attached to the button, not to the `List`. iOS 26 anchors this dialog
+                // to whatever view carries the modifier, so hanging it off the list put
+                // it at the top of the screen instead of over the row that opened it.
+                .confirmationDialog(
+                    "Delete every recording, empty the log, and restore default settings?",
+                    isPresented: $isConfirmingReset,
+                    titleVisibility: .visible
+                ) {
+                    Button("Reset All Data", role: .destructive, action: reset)
+                }
+            } footer: {
+                Text("Restores default settings, deletes every recording, empties the log, and locks developer options again — the app as it ships.")
+            }
+
+            Section {
                 Button(role: .destructive, action: lockAndLeave) {
-                    Text("Turn off developer options")
+                    Text("Turn Off Developer Options")
                 }
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle("Developer options")
+        .navigationTitle("Developer Options")
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -87,6 +133,24 @@ struct DeveloperOptionsView: View {
             Text(verbatim: name)
                 .font(.callout)
         }
+    }
+
+    /// Back to how the app ships, the unlock included.
+    ///
+    /// The feedback is the exit itself: the dialog closes, this screen pops, and the row
+    /// that led here is gone from Settings. A haptic marks the moment, because the
+    /// dismissal alone could be mistaken for a stray tap on the back button.
+    private func reset() {
+        isConfirmingReset = false
+
+        RecordingStore.shared.deleteAll()
+        AppSettings.shared.resetToDefaults()
+        // Last of the three, so the two above are still on record if this is being read
+        // back after something went wrong.
+        EventLog.shared.clear()
+
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        lockAndLeave()
     }
 
     /// Leaves first, then locks.

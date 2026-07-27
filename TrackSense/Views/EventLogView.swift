@@ -26,7 +26,7 @@ struct EventLogView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .navigationTitle("Event log")
+        .navigationTitle("Event Log")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             // Two separate items rather than a group, split by a spacer: clearing the log
@@ -49,7 +49,7 @@ struct EventLogView: View {
             }
 
             ToolbarItem(placement: .navigationBarTrailing) {
-                ShareLink(item: log.makeLogFile(), preview: SharePreview("Event log")) {
+                ShareLink(item: log.makeLogFile(), preview: SharePreview("Event Log")) {
                     Label("Export", systemImage: "square.and.arrow.up")
                         .labelStyle(.iconOnly)
                 }

@@ -59,12 +59,12 @@ struct AboutView: View {
     /// name, and a sentence saying what this is.
     private var header: some View {
         VStack(alignment: .leading, spacing: 12) {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(Theme.iconTint)
-                .frame(width: 60, height: 60)
+                .frame(width: 48, height: 48)
                 .overlay {
                     Image(systemName: "tram.fill")
-                        .font(.system(size: 30, weight: .medium))
+                        .font(.system(size: 23, weight: .medium))
                         .foregroundStyle(.white)
                 }
 

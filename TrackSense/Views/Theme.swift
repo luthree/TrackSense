@@ -6,14 +6,18 @@
 import SwiftUI
 import UIKit
 
-/// The app follows iOS Settings: a flat grouped background, opaque cards with a generous
-/// corner radius, tinted icon tiles.
+/// The app follows iOS Settings, and splits surfaces the same way the system does:
 ///
-/// Surfaces are solid rather than translucent on purpose. A card you can see through
-/// reads as something floating *over* content, and on these screens the card **is** the
-/// content. Liquid Glass survives in exactly one place, and not by our doing: iOS 26
-/// renders icon-only toolbar items as circular glass by itself, which is what the
-/// system's own Settings looks like too. Don't reintroduce it on panels.
+/// - **Panels are opaque.** Cards, list sections, notices. A card you can see through
+///   reads as something floating *over* content, and on these screens the card **is** the
+///   content. Don't put `glassEffect` on a panel.
+/// - **Controls are glass.** Buttons and text fields are things you reach for rather than
+///   read, and on iOS 26 the system gives them Liquid Glass — including the circular
+///   toolbar buttons, which it renders that way without being asked. Below iOS 26 they
+///   fall back to bordered styles and a plain fill.
+///
+/// Every availability check for this lives here; don't scatter `if #available` through
+/// the views.
 enum Theme {
     /// The radius iOS 26 gives an inset-grouped section. Anything smaller reads as an
     /// older iOS and stops matching the screens it sits next to.
@@ -21,8 +25,16 @@ enum Theme {
     /// For controls sitting *inside* a card, which have to look nested rather than equal.
     static let innerCornerRadius: CGFloat = 14
 
-    static let iconSize: CGFloat = 30
-    static let iconCornerRadius: CGFloat = 8
+    /// 29 pt, measured off iOS Settings itself rather than guessed — every row on that
+    /// screen is 87 native pixels at @3x.
+    static let iconSize: CGFloat = 29
+    static let iconCornerRadius: CGFloat = 7
+    static let iconSymbolSize: CGFloat = 14
+
+    /// Settings' own glyphs are drawn light and simple. `.semibold` at this size turns a
+    /// symbol into a blob, and anything with a badge or a second element stops being
+    /// legible — prefer a plain symbol over an accurate one.
+    static let iconSymbolWeight: Font.Weight = .medium
 
     /// One tint for every row icon rather than a colour per row. Settings can afford a
     /// rainbow because it has sixty rows and the colour is a landmark; this app has four,
@@ -39,11 +51,80 @@ extension View {
         )
     }
 
-    /// A recessed control inside a card. Text fields, mostly.
+    /// A text field or similar control sitting inside a card.
     func fieldSurface(cornerRadius: CGFloat = Theme.innerCornerRadius) -> some View {
-        background(
-            Color(.tertiarySystemFill),
-            in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        modifier(
+            FieldSurface(shape: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        )
+    }
+
+    /// A field shaped like the buttons around it. On a card whose primary action is a
+    /// capsule, a squarer field reads as a different family of control.
+    func capsuleFieldSurface() -> some View {
+        modifier(FieldSurface(shape: Capsule(style: .continuous)))
+    }
+
+    /// A true circle, not a capsule that happens to look round.
+    ///
+    /// A bordered button pads its label asymmetrically — more horizontally than
+    /// vertically — so `.capsule` around a square label still comes out an oval.
+    /// `.circle` is iOS 17+; below that `.capsule` is as close as the shape vocabulary
+    /// gets.
+    @ViewBuilder
+    func circularButtonShape() -> some View {
+        if #available(iOS 17.0, *) {
+            buttonBorderShape(.circle)
+        } else {
+            buttonBorderShape(.capsule)
+        }
+    }
+
+    @ViewBuilder
+    func glassButtonStyle(prominent: Bool = false) -> some View {
+        if #available(iOS 26.0, *) {
+            if prominent {
+                buttonStyle(.glassProminent)
+            } else {
+                buttonStyle(.glass)
+            }
+        } else {
+            if prominent {
+                buttonStyle(.borderedProminent)
+            } else {
+                buttonStyle(.bordered)
+            }
+        }
+    }
+}
+
+struct FieldSurface<S: InsettableShape>: ViewModifier {
+    let shape: S
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            // `.interactive()` so it responds to touch the way the glass buttons beside
+            // it do — a field that stays inert next to controls that flex reads as
+            // disabled.
+            content.glassEffect(.regular.interactive(), in: shape)
+        } else {
+            content.background(Color(.tertiarySystemFill), in: shape)
+        }
+    }
+}
+
+/// Drops the keyboard from anywhere.
+///
+/// Lets a background tap dismiss a field it knows nothing about — the owning view keeps
+/// its `FocusState` private, and the resulting focus change flows through its own
+/// `onChange`, so whatever was being typed still gets committed rather than discarded.
+enum Keyboard {
+    static func dismiss() {
+        UIApplication.shared.sendAction(
+            #selector(UIResponder.resignFirstResponder),
+            to: nil,
+            from: nil,
+            for: nil
         )
     }
 }
@@ -60,16 +141,58 @@ struct PageBackground: View {
 struct SettingsIcon: View {
     let symbol: String
     var tint: Color = Theme.iconTint
+    /// Point size, for the glyphs that need to differ from the default.
+    ///
+    /// A font size sets a glyph's *height*, not its width, so a wide symbol drawn at the
+    /// same size as a narrow one runs out to the edges of the tile while the narrow one
+    /// sits comfortably inside. Apple draws each Settings icon by hand to a shared
+    /// margin; with SF Symbols the nearest equivalent is nudging the size down for the
+    /// wide ones. Prefer a compact symbol over this when there is one.
+    var size: CGFloat = Theme.iconSymbolSize
 
     var body: some View {
-        RoundedRectangle(cornerRadius: Theme.iconCornerRadius, style: .continuous)
-            .fill(tint)
+        Image(systemName: symbol)
+            .font(.system(size: size, weight: Theme.iconSymbolWeight))
+            .foregroundStyle(.white)
             .frame(width: Theme.iconSize, height: Theme.iconSize)
-            .overlay {
-                Image(systemName: symbol)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white)
-            }
+            .modifier(IconTile(tint: tint))
+    }
+}
+
+/// The tile behind a row icon.
+///
+/// Tinted glass on iOS 26, which is what gives the edge its specular rim — the tile stops
+/// being a flat swatch and picks up the light like the controls elsewhere on the screen.
+/// A plain fill below that, where the rim would have to be faked with a border and would
+/// look like one.
+private struct IconTile: ViewModifier {
+    let tint: Color
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: Theme.iconCornerRadius, style: .continuous)
+    }
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular.tint(tint), in: shape)
+        } else {
+            content.background(tint, in: shape)
+        }
+    }
+}
+
+extension ContentTransition {
+    /// Digits roll in the direction the value is actually moving.
+    ///
+    /// Without this, incrementing and decrementing animate identically and the number
+    /// stops reading as a quantity that went up or down — it just flickers. `countsDown:`
+    /// is iOS 17+; below that the roll is directionless, which is no worse than before.
+    static func numeric(countsDown: Bool) -> ContentTransition {
+        if #available(iOS 17.0, *) {
+            return .numericText(countsDown: countsDown)
+        }
+        return .numericText()
     }
 }
 

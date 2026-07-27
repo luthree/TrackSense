@@ -6,9 +6,9 @@
 **Current status: the MVP is implemented and completely uncalibrated.**
 The whole pipeline runs — 50 Hz sensing, sliding-window state machine, live waveform,
 stop counting, Live Activity / Dynamic Island, CSV export. Every threshold in it is a
-guess that has never met a real train. The outstanding MVP work is
-[step 5](#5-on-device-recording-and-calibration--not-done) (record real rides, tune the
-thresholds) and setting a signing team.
+guess that has never met a real train. It builds, signs and runs on a device; the one
+piece of MVP work left is [step 5](#5-on-device-recording-and-calibration--not-done) —
+record real rides and tune the thresholds against them.
 
 ---
 
@@ -139,8 +139,13 @@ nobody is watching, which matters on a battery that now has to last a whole comm
 
 ### Settings and developer options
 
-The settings sheet holds the alert toggles (`AppSettings`) and the ways through to the
-developer options and About. No app title or version on it: a sheet gets one screenful,
+The settings sheet holds a single switch (`AppSettings.arrivalAlertEnabled`) and the ways
+through to the developer options and About. One switch rather than two because the parts
+were never independent: the Live Activity *is* the feedback system — it carries the count
+into the Dynamic Island and its `AlertConfiguration` is what alerts on arrival — so
+"Live Activity off, alert on" had nothing to alert through, and "Live Activity on, alert
+off" left a counter you had to keep watching, which is the usage model the project
+exists to reject. No app title or version on it: a sheet gets one screenful,
 and a splash header would spend it on nothing.
 
 The app title lives on About, and seven taps on it unlock the developer options — which
@@ -151,13 +156,23 @@ Hidden rather than shown because what it unlocks is for working on the app, not 
 it: a passenger who stumbles into "simulate a stop" mid-journey gets a count that
 silently stops matching reality.
 
-Three notes on what is deliberately *not* there:
+**Recording is gated on the unlock.** `MotionRecorder.start(retainingSamples:)` is passed
+`DeveloperSettings.isUnlocked`, and with it off the raw buffer is never filled — a
+passenger has no use for a CSV, and a commute at 50 Hz is on the order of ten megabytes
+an hour to hold for nobody. With it on, every finished trip is written to
+`RecordingStore` and stays there until deleted; the home screen has no export button at
+all, because the export belongs with the rest of the calibration workflow.
+
+Four notes on what is deliberately *not* there:
 
 - **The thresholds are read-only.** A knob without real data to calibrate against only
   invites guessing. They graduate to real settings once step 5 has said what the values
   should be.
 - **There is no arrival-sound toggle.** `AlertConfiguration.AlertSound` has no silent
   case, so it could not be honoured — a switch that does nothing is worse than no switch.
+- **Recordings carry no metadata sidecar.** Duration is read back from the last row's
+  elapsed time, size and date from the filesystem. The file is its own index, so there is
+  nothing to keep in sync and nothing to go stale.
 - **`EventLog` is a singleton.** The alternative is threading a logger through the
   sensing pipeline, the lifecycle observer and the view layer, putting diagnostic
   plumbing into the signature of every type it passes. Nothing is persisted — it answers
@@ -167,6 +182,16 @@ Three notes on what is deliberately *not* there:
 `simulateStop()` is the only way to exercise the arrival chain — counter, Live Activity,
 haptic, Dynamic Island expansion — at a desk. Keep it working.
 
+**Reset All Data** puts the app back to how it ships: default settings, no recordings, an
+empty log, and the developer options locked again. Its feedback is the exit itself — the
+screen pops and the row that led there is gone from Settings — with a haptic so the
+dismissal is not mistaken for a stray tap on the back button.
+
+Its confirmation is an anchored `popover`, not a `confirmationDialog`: on iPhone a dialog
+is always a sheet from the bottom of the screen, with no relationship to what was tapped.
+A `Menu` anchors correctly but renders UIKit menu rows, which cannot carry a filled
+destructive button.
+
 ### Arrival alert
 
 Reaching the destination fires two things: a `UINotificationFeedbackGenerator` haptic for
@@ -174,7 +199,16 @@ the case where the passenger is looking at the app, and a Live Activity `update`
 an `AlertConfiguration` for the case where they are not. The alert configuration is what
 makes iOS **expand the Dynamic Island** and play its own alert — there is no API for an
 app to expand it directly, so arrival goes through `update` with an alert rather than
-straight to `end`.
+straight to `end`. That alert is a system-level one, which is why it fires with the
+screen off; the in-app haptic exists only because the Dynamic Island is invisible behind
+a full-screen app.
+
+**The state palette lives in `Shared/TripActivityAttributes.swift`**, not in either
+target. A passenger who glances at the Dynamic Island and then opens the app is checking
+the same fact twice, and two colour definitions would drift the first time one was
+tweaked. **Everything state-tinted follows it, progress bars included** — a view where
+the figure is orange and the bar beside it is cyan reads as a bug, and with the
+detector's debounce the colour only changes a handful of times a ride.
 
 ### Known limitations and open problems
 
@@ -244,7 +278,8 @@ TrackSense/
     │   ├── HomeView.swift             # The app. Settings gear in its toolbar
     │   ├── SettingsView.swift         # Sheet: alert toggles, → Developer / → About
     │   ├── AboutView.swift            # Info + the app title that unlocks developer mode
-    │   ├── DeveloperOptionsView.swift # Log, simulate a stop, threshold readout
+    │   ├── DeveloperOptionsView.swift # Recordings, log, simulate a stop, thresholds
+    │   ├── RecordingsView.swift       # Developer options → saved rides, export, delete
     │   ├── EventLogView.swift         # Developer options → diagnostic log
     │   ├── TripSetupCard.swift        # Stop picker + start button (the home screen)
     │   ├── TripProgressCard.swift     # Stops passed / left / progress
@@ -257,6 +292,7 @@ TrackSense/
     │   ├── BackgroundContinuation.swift  # Location-backed background execution
     │   ├── ArrivalFeedback.swift      # In-app arrival haptic
     │   ├── EventLog.swift             # In-memory diagnostic log + text export
+    │   ├── RecordingStore.swift       # Saved rides on disk: the calibration data
     │   ├── AppSettings.swift          # User preferences (alerts)
     │   └── DeveloperSettings.swift    # The unlock flag
     ├── Resources/
@@ -287,8 +323,18 @@ TrackSense/
   `INFOPLIST_KEY_NSLocationWhenInUseUsageDescription` — whose text must keep saying
   plainly that no position is ever read, because that is the truth and the reviewer will
   ask.
-- `DEVELOPMENT_TEAM` is still unset. `CODE_SIGN_STYLE = Automatic` alone is not enough;
-  device deployment fails until a team is configured.
+- **`DEVELOPMENT_TEAM` is deliberately not in the project file.** `CODE_SIGN_STYLE` is
+  `Automatic`, and the team is supplied per build instead, so a clone builds with
+  whoever's account is to hand rather than a stranger's team ID:
+
+  ```
+  xcodebuild -scheme TrackSense -sdk iphoneos -destination 'generic/platform=iOS' \
+      DEVELOPMENT_TEAM=<your team> -allowProvisioningUpdates build
+  ```
+
+  Xcode's own Signing & Capabilities tab writes the value into the project — if you use
+  it, don't commit that line. On a free Apple ID the installed build expires after seven
+  days and has to be reinstalled, which matters for a calibration run spread over weeks.
 - `Shared/TripActivityAttributes.swift` is a plain file reference with a build file in
   each target's Sources phase, not a synchronized group. New files added there must be
   wired into both targets by hand — everything under `TrackSense/` and
@@ -314,6 +360,18 @@ TrackSense/
   belong to the app's catalog.
 - Use Apple's own zh-Hant and ja terminology for system features (Dynamic Island is
   動態島 / ダイナミックアイランド, Live Activities is 即時動態 / ライブアクティビティ).
+- **Check Apple's own guidance before deciding how a platform control behaves, and do it
+  unprompted.** The Human Interface Guidelines, the framework documentation and the
+  developer forums are the sources; what a single build happens to render is not. This
+  rule exists because it was broken: a keyboard accessory that appeared as a floating
+  capsule instead of the old grey bar was declared "removed in iOS 26", when in fact the
+  component is still standard, Apple's own apps still use it, and only the styling
+  changed — plus a live SwiftUI bug (FB22938104) explained the missing gap. One
+  observation of one screen is not an API contract.
+- **Prefer the documented system behaviour to a hand-built imitation**, and when the
+  system's version has a bug, say so and leave it rather than reimplementing the control.
+  A workaround that abandons the platform's glass, safe-area handling or accessibility
+  costs more than the bug does.
 - When changing the sensing algorithm, validate against real CSV data recorded on a
   device — never against synthetic data. Synthetic input is good for checking that the
   state machine's *mechanics* are right (transition timing, what counts as an arrival);
@@ -361,11 +419,12 @@ The build steps below are done; they are kept for the record because the notes e
 why things are the way they are. The algorithm itself is not restated here — see
 [Core technical approach](#core-technical-approach).
 
-### 0. Project setup — mostly done
+### 0. Project setup — done
 
 - ✅ `NSMotionUsageDescription`, `NSSupportsLiveActivities`,
   `NSLocationWhenInUseUsageDescription`
-- ❌ **`DEVELOPMENT_TEAM` and signing.** Still the blocker for running on a device.
+- ✅ **Signing.** Builds, signs and installs on a device. The team stays out of the
+  project file — see [Project settings](#project-layout).
 - ✅ `UIBackgroundModes = ["location"]` — see
   [Background execution](#background-execution). Not optional: without it,
   `allowsBackgroundLocationUpdates = true` raises an exception at runtime.
@@ -405,6 +464,9 @@ why things are the way they are. The algorithm itself is not restated here — s
 - `ShareLink` with a `FileRepresentation`. `DataRepresentation.suggestedFileName` would be
   the tidier fit but is iOS 17+, and the filename matters: exports get compared against
   handwritten arrival times later.
+- Export lives in the developer options, not on the home screen: recordings are only
+  written while the unlock is in force, so that is the only place there is anything to
+  export. See [Settings and developer options](#settings-and-developer-options).
 - **The point of this step is not the feature — it is producing the calibration data for
   step 5.**
 

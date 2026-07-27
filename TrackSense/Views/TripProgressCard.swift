@@ -10,6 +10,12 @@ import SwiftUI
 struct TripProgressCard: View {
     let trip: Trip
     let isRunning: Bool
+    let motionState: MotionState
+
+    /// Arrival outranks motion, the same rule the Dynamic Island applies.
+    private var tint: Color {
+        trip.hasArrived ? TripPalette.arrived : motionState.tint
+    }
 
     var body: some View {
         VStack(spacing: 20) {
@@ -25,22 +31,25 @@ struct TripProgressCard: View {
                 if trip.hasArrived {
                     Text("Arrived")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.green)
+                        .foregroundStyle(TripPalette.arrived)
                         .padding(.horizontal, 10)
                         .padding(.vertical, 5)
-                        .background(Color.green.opacity(0.15), in: Capsule())
+                        .background(TripPalette.arrived.opacity(0.15), in: Capsule())
                 }
             }
             .font(.subheadline.weight(.medium))
 
             HStack(spacing: 0) {
-                counter(value: trip.stopsPassed, caption: "Stops passed", tint: .secondary)
+                // These two only ever move in opposite directions, so the roll is fixed
+                // per counter rather than tracked.
+                counter(value: trip.stopsPassed, caption: "Stops passed", tint: .secondary, countsDown: false)
                 Divider().frame(height: 44)
-                counter(value: trip.stopsLeft, caption: "Stops left", tint: .primary)
+                counter(value: trip.stopsLeft, caption: "Stops left", tint: .primary, countsDown: true)
             }
 
             ProgressView(value: trip.progress)
-                .tint(trip.hasArrived ? .green : .cyan)
+                .tint(tint)
+                .animation(.easeInOut(duration: 0.3), value: tint)
                 .animation(.easeInOut(duration: 0.4), value: trip.progress)
         }
         .padding(24)
@@ -49,12 +58,17 @@ struct TripProgressCard: View {
         .opacity(isRunning || trip.hasArrived ? 1 : 0.7)
     }
 
-    private func counter(value: Int, caption: LocalizedStringKey, tint: HierarchicalShapeStyle) -> some View {
+    private func counter(
+        value: Int,
+        caption: LocalizedStringKey,
+        tint: HierarchicalShapeStyle,
+        countsDown: Bool
+    ) -> some View {
         VStack(spacing: 4) {
             Text("\(value)")
                 .font(.system(size: 44, weight: .bold, design: .rounded))
                 .monospacedDigit()
-                .contentTransition(.numericText())
+                .contentTransition(.numeric(countsDown: countsDown))
                 .foregroundStyle(tint)
             Text(caption)
                 .font(.caption)
@@ -68,7 +82,7 @@ struct TripProgressCard: View {
 #Preview {
     ZStack {
         PageBackground()
-        TripProgressCard(trip: Trip(destination: "Shinjuku", totalStops: 7, stopsPassed: 3), isRunning: true)
+        TripProgressCard(trip: Trip(destination: "Shinjuku", totalStops: 7, stopsPassed: 3), isRunning: true, motionState: .moving)
             .padding()
     }
 }

@@ -16,7 +16,10 @@ struct HomeView: View {
             ZStack {
                 PageBackground()
 
-                ScrollView {
+                // Explicitly vertical, and the content pinned to the viewport width.
+                // Without both, a subview that reports a wider ideal width lets the whole
+                // page drift sideways under a horizontal drag.
+                ScrollView(.vertical) {
                     VStack(spacing: 18) {
                         content
                         IssueNotice(
@@ -25,11 +28,20 @@ struct HomeView: View {
                             liveActivityUnavailable: session.liveActivityUnavailable
                         )
                     }
+                    .frame(maxWidth: .infinity)
                     .padding(.horizontal)
                     .padding(.bottom, 32)
+                    .animation(.cardReveal, value: session.phase)
                 }
                 .scrollDismissesKeyboard(.interactively)
             }
+            // Anywhere on the screen, not just the card: a tap that is not on a control
+            // puts the keyboard away, and the field commits on losing focus so nothing
+            // typed is lost. Simultaneous rather than exclusive so buttons and the other
+            // text field still get their taps — and dismissing on the way to them is the
+            // right behaviour anyway.
+            .contentShape(Rectangle())
+            .simultaneousGesture(TapGesture().onEnded(Keyboard.dismiss))
             .navigationTitle("TrackSense")
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -57,11 +69,14 @@ struct HomeView: View {
             TripSetupCard(destination: $destination, totalStops: $totalStops) {
                 session.startTrip(destination: destination, totalStops: totalStops)
             }
+            .transition(.cardAppear)
         case .running, .finished:
             if let trip = session.trip {
-                TripProgressCard(trip: trip, isRunning: session.phase == .running)
+                TripProgressCard(trip: trip, isRunning: session.phase == .running, motionState: session.motionState)
+                    .transition(.cardAppear)
             }
             MotionPanel(recorder: session.recorder)
+                .transition(.cardAppear)
             TripControls(session: session)
         }
     }
@@ -76,47 +91,27 @@ private struct TripControls: View {
                 Button(role: .destructive) {
                     session.endTrip()
                 } label: {
-                    Label("End trip", systemImage: "stop.fill")
+                    Label("End Trip", systemImage: "stop.fill")
                         .fontWeight(.semibold)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
                 }
-                .buttonStyle(.borderedProminent)
+                .glassButtonStyle(prominent: true)
             } else {
-                ExportButton(recorder: session.recorder)
+                // No export here. A passenger has no use for a CSV, and the recording it
+                // would export is only kept while the developer options are unlocked —
+                // where the export now lives, alongside every other saved ride.
                 Button {
                     session.reset()
                 } label: {
-                    Label("New trip", systemImage: "arrow.counterclockwise")
+                    Label("New Trip", systemImage: "arrow.counterclockwise")
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 6)
                 }
-                .buttonStyle(.bordered)
+                .glassButtonStyle()
             }
         }
         .controlSize(.large)
-    }
-}
-
-/// The CSV export. Hidden while recording — building the file mid-recording would
-/// snapshot a partial ride, and the whole point of the export is calibration data.
-private struct ExportButton: View {
-    @ObservedObject var recorder: MotionRecorder
-
-    @ViewBuilder
-    var body: some View {
-        if !recorder.isRecording, recorder.sampleCount > 0 {
-            ShareLink(
-                item: recorder.makeCSVFile(),
-                preview: SharePreview("Recorded motion data")
-            ) {
-                Label("Export CSV", systemImage: "square.and.arrow.up")
-                    .fontWeight(.semibold)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-            }
-            .buttonStyle(.borderedProminent)
-        }
     }
 }
 
@@ -125,32 +120,39 @@ private struct IssueNotice: View {
     let backgroundMode: BackgroundContinuation.Mode
     let liveActivityUnavailable: Bool
 
-    @ViewBuilder
     var body: some View {
-        if let issue = recorder.issue {
-            switch issue {
-            case .motionUnavailable:
-                notice(symbol: "exclamationmark.triangle.fill", tint: .orange) {
-                    Text("Device motion is unavailable. TrackSense needs a physical iPhone — the simulator has no accelerometer.")
+        VStack(spacing: 18) {
+            if let issue = recorder.issue {
+                switch issue {
+                case .motionUnavailable:
+                    notice(symbol: "exclamationmark.triangle.fill", tint: .orange) {
+                        Text("Device motion is unavailable. TrackSense needs a physical iPhone — the simulator has no accelerometer.")
+                    }
+                case .sensorFailure:
+                    notice(symbol: "exclamationmark.triangle.fill", tint: .orange) {
+                        Text("The motion sensor stopped sending data. Start the trip again.")
+                    }
                 }
-            case .sensorFailure:
-                notice(symbol: "exclamationmark.triangle.fill", tint: .orange) {
-                    Text("The motion sensor stopped sending data. Start the trip again.")
+            }
+
+            if backgroundMode == .limited {
+                notice(symbol: "location.slash.fill", tint: .orange) {
+                    Text("Background counting is off. TrackSense asks for location access only to keep running — it never reads your position, and underground there is none to read. Without it, counting stops shortly after you leave the app.")
+                }
+            }
+
+            if liveActivityUnavailable {
+                notice(symbol: "bell.slash.fill", tint: .secondary) {
+                    Text("Live Activities are off for TrackSense, so the Dynamic Island will not update. Stops are still counted in the app.")
                 }
             }
         }
-
-        if backgroundMode == .limited {
-            notice(symbol: "location.slash.fill", tint: .orange) {
-                Text("Background counting is off. TrackSense asks for location access only to keep running — it never reads your position, and underground there is none to read. Without it, counting stops shortly after you leave the app.")
-            }
-        }
-
-        if liveActivityUnavailable {
-            notice(symbol: "bell.slash.fill", tint: .secondary) {
-                Text("Live Activities are off for TrackSense, so the Dynamic Island will not update. Stops are still counted in the app.")
-            }
-        }
+        // These arrive in response to a permission answer or a sensor failure, so they
+        // appear under the passenger's hands rather than on load. Sliding them in says
+        // something changed; blinking them in reads as a glitch.
+        .animation(.cardReveal, value: recorder.issue)
+        .animation(.cardReveal, value: backgroundMode)
+        .animation(.cardReveal, value: liveActivityUnavailable)
     }
 
     private func notice<Content: View>(
@@ -168,6 +170,7 @@ private struct IssueNotice: View {
         .font(.footnote)
         .padding(18)
         .cardSurface(cornerRadius: 22)
+        .transition(.cardAppear)
     }
 }
 

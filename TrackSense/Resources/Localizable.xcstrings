@@ -4,6 +4,40 @@
     "%lld" : {
 
     },
+    "A recording is saved each time a trip ends, while developer options are on." : {
+      "comment" : "Empty-state footer explaining when recordings appear.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開発者オプションが有効な間は、乗車が終わるたびに記録が保存されます。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟開發者選項時，每次行程結束都會保存一份記錄。"
+          }
+        }
+      }
+    },
+    "A recording is saved each time a trip ends, while developer options are on. Nothing is recorded with them off." : {
+      "comment" : "Developer options footer: when raw samples are kept, and when they are not.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開発者オプションが有効な間は、乗車が終わるたびに記録が保存されます。無効の場合は一切記録しません。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟開發者選項時，每次行程結束都會保存一份記錄；關閉時完全不記錄。"
+          }
+        }
+      }
+    },
     "About" : {
       "comment" : "Tab bar label and navigation title for the about screen.",
       "localizations" : {
@@ -72,19 +106,19 @@
         }
       }
     },
-    "Arrival haptic" : {
-      "comment" : "Settings toggle: whether reaching the destination vibrates.",
+    "Arrival Alert" : {
+      "comment" : "Settings toggle: whether reaching the destination alerts, on screen or off.",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "到着時の触覚"
+            "value" : "到着通知"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "抵達震動"
+            "value" : "抵達提醒"
           }
         }
       }
@@ -140,6 +174,40 @@
         }
       }
     },
+    "Be told when to get off. The trip appears as a Live Activity on the Lock Screen and in the Dynamic Island, and arriving expands it with a sound and a vibration — screen on or off. With this off, TrackSense only counts inside the app." : {
+      "comment" : "Footer under the single Alerts switch: names the Live Activity, the Dynamic Island and the vibration it controls.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "降りるタイミングを知らせます。乗車状況はライブアクティビティとしてロック画面とダイナミックアイランドに表示され、到着すると展開して音と振動で知らせます（画面のオン・オフを問いません）。オフにすると、アプリ内で数えるだけになります。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在該下車時提醒你。行程會以「即時動態」顯示在鎖定畫面與動態島上，抵達時展開並以聲音與震動提醒 —— 螢幕亮著或關著都一樣。關閉後，TrackSense 只會在 App 內計數。"
+          }
+        }
+      }
+    },
+    "Calibration Data" : {
+      "comment" : "Developer options section heading above the recordings row.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "校正データ"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "校準資料"
+          }
+        }
+      }
+    },
     "Clear" : {
       "comment" : "Button that empties the event log.",
       "localizations" : {
@@ -191,6 +259,40 @@
         }
       }
     },
+    "Delete All" : {
+      "comment" : "Accessibility label for the icon-only button that removes every recording.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべて削除"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部刪除"
+          }
+        }
+      }
+    },
+    "Delete every recording, empty the log, and restore default settings?" : {
+      "comment" : "Confirmation prompt before the reset.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべての記録を削除し、ログを空にして、設定を初期状態に戻しますか？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刪除所有錄製記錄、清空事件記錄，並回復預設設定？"
+          }
+        }
+      }
+    },
     "Destination (optional)" : {
       "comment" : "Label above the destination text field on the setup card.",
       "localizations" : {
@@ -225,7 +327,7 @@
         }
       }
     },
-    "Developer options" : {
+    "Developer Options" : {
       "comment" : "Heading of the hidden developer section on the about screen.",
       "localizations" : {
         "ja" : {
@@ -276,7 +378,7 @@
         }
       }
     },
-    "End trip" : {
+    "End Trip" : {
       "comment" : "Button that stops recording and ends the Live Activity.",
       "localizations" : {
         "ja" : {
@@ -293,7 +395,7 @@
         }
       }
     },
-    "Event log" : {
+    "Event Log" : {
       "comment" : "Developer options: link to the diagnostic log, and its screen title.",
       "localizations" : {
         "ja" : {
@@ -323,23 +425,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "匯出"
-          }
-        }
-      }
-    },
-    "Export CSV" : {
-      "comment" : "Share button for the recorded calibration data.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CSV を書き出す"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "匯出 CSV"
           }
         }
       }
@@ -413,23 +498,6 @@
         }
       }
     },
-    "Live Activity" : {
-      "comment" : "Settings toggle: whether the trip appears in the Dynamic Island and Lock Screen.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライブアクティビティ"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "即時動態"
-          }
-        }
-      }
-    },
     "Magnitude (g)" : {
       "comment" : "Waveform chart Y axis label.",
       "localizations" : {
@@ -498,7 +566,7 @@
         }
       }
     },
-    "New trip" : {
+    "New Trip" : {
       "comment" : "Button that clears a finished trip and returns to the stop picker.",
       "localizations" : {
         "ja" : {
@@ -549,6 +617,23 @@
         }
       }
     },
+    "No recordings yet" : {
+      "comment" : "Empty state of the recordings list.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記録はまだありません"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無錄製記錄"
+          }
+        }
+      }
+    },
     "No route map in this version. Enter how many stops you are riding and TrackSense counts them from motion alone — no network, no GPS." : {
       "comment" : "Explains why the setup card asks for a number instead of showing a line map.",
       "localizations" : {
@@ -562,23 +647,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此版本不內建路線圖。輸入你要搭幾站，TrackSense 只靠動作訊號幫你數 —— 不需網路，也不需 GPS。"
-          }
-        }
-      }
-    },
-    "Recorded motion data" : {
-      "comment" : "Share sheet preview title for the exported CSV.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "記録したモーションデータ"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已記錄的動作資料"
           }
         }
       }
@@ -600,6 +668,23 @@
         }
       }
     },
+    "Recordings" : {
+      "comment" : "Developer options row and screen title: the saved calibration rides.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記録"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄製記錄"
+          }
+        }
+      }
+    },
     "Remove a stop" : {
       "comment" : "Accessibility label for the minus button on the stop picker.",
       "localizations" : {
@@ -613,6 +698,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "減少一站"
+          }
+        }
+      }
+    },
+    "Reset" : {
+      "comment" : "Confirming button in the reset prompt.",
+      "extractionState" : "stale",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リセット"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置"
+          }
+        }
+      }
+    },
+    "Reset All Data" : {
+      "comment" : "Destructive developer action: back to a clean install.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてのデータをリセット"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重置所有資料"
+          }
+        }
+      }
+    },
+    "Restores default settings, deletes every recording, empties the log, and locks developer options again — the app as it ships." : {
+      "comment" : "Footer for the reset button: everything it clears, including the unlock.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定を初期状態に戻し、すべての記録を削除し、ログを空にして、開発者オプションを再びロックします。出荷時の状態です。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回復預設設定、刪除所有錄製記錄、清空事件記錄，並重新鎖定開發者選項 —— 回到 App 出廠的狀態。"
           }
         }
       }
@@ -651,24 +788,7 @@
         }
       }
     },
-    "Show the trip in the Dynamic Island and on the Lock Screen." : {
-      "comment" : "Explains the Live Activity toggle.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ダイナミックアイランドとロック画面に乗車状況を表示します。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在動態島與鎖定畫面顯示行程。"
-          }
-        }
-      }
-    },
-    "Simulate a stop" : {
+    "Simulate a Stop" : {
       "comment" : "Developer action: counts a stop as though the detector had seen one.",
       "localizations" : {
         "ja" : {
@@ -702,7 +822,7 @@
         }
       }
     },
-    "Start trip" : {
+    "Start Trip" : {
       "comment" : "Primary button on the home screen setup card.",
       "localizations" : {
         "ja" : {
@@ -800,6 +920,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "到目的地的站數"
+          }
+        }
+      }
+    },
+    "Swipe a row to delete a recording." : {
+      "comment" : "Footer of the recordings list.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行を左にスワイプすると記録を削除できます。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左滑可刪除記錄。"
           }
         }
       }
@@ -906,6 +1043,23 @@
         }
       }
     },
+    "Total %@" : {
+      "comment" : "Footer of the recordings list: combined size on disk. %@ is a formatted byte count.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合計 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共 %@"
+          }
+        }
+      }
+    },
     "TrackSense" : {
       "comment" : "App name. Never translated.",
       "shouldTranslate" : false
@@ -944,7 +1098,7 @@
         }
       }
     },
-    "Turn off developer options" : {
+    "Turn Off Developer Options" : {
       "comment" : "Button that hides the developer section again.",
       "localizations" : {
         "ja" : {
@@ -1012,23 +1166,6 @@
         }
       }
     },
-    "Vibrate when you reach your stop, if the app is on screen." : {
-      "comment" : "Explains the arrival haptic toggle, including when it does nothing.",
-      "localizations" : {
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "降車駅に着いたときに振動します（アプリが画面に表示されている場合）。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "抵達下車站時震動（App 需在畫面上）。"
-          }
-        }
-      }
-    },
     "Waiting" : {
       "comment" : "Classified state: the variance window has not filled yet.",
       "localizations" : {
@@ -1082,6 +1219,7 @@
     },
     "You can leave TrackSense now. It keeps counting stops in the background and alerts you when you arrive." : {
       "comment" : "Shown while a trip runs and background sensing is available — the normal case.",
+      "extractionState" : "stale",
       "localizations" : {
         "ja" : {
           "stringUnit" : {
