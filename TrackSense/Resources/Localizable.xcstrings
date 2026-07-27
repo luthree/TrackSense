@@ -1,0 +1,44 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Home screen placeholder" : {
+      "comment" : "Subtitle on the blank home screen, shown until the waveform view lands.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ホーム画面のプレースホルダー"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "首頁畫面預留位置"
+          }
+        }
+      }
+    },
+    "Nothing here yet" : {
+      "comment" : "Title on the blank home screen placeholder.",
+      "localizations" : {
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "まだ何もありません"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚無內容"
+          }
+        }
+      }
+    },
+    "TrackSense" : {
+      "comment" : "App name. Never translated.",
+      "shouldTranslate" : false
+    }
+  },
+  "version" : "1.0"
+}
