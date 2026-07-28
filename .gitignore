@@ -19,3 +19,8 @@ xcuserdata/
 
 ## Local-only files, never version controlled
 *.local.md
+
+## Icon design scratch: the source .psd, plus reference SVGs downloaded while drawing.
+## Deliberately not shipped — the only third-party material that actually reaches the
+## repo is baked into the app icon, and it is credited in NOTICE.
+Design/

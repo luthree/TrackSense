@@ -76,6 +76,7 @@ Both are tied to specific networks or closed products. No public open-source lib
 - [x] **MVP** — accelerometer-only state machine plus CSV export
 - [ ] Collect real ride data; validate and tune thresholds
 - [ ] Design the station data structure to replace the manual stop count (GTFS format under consideration)
+- [x] App icon and accent colour — the icon derives from Material Symbols under Apache 2.0, *not* from an SF Symbol, which Apple licenses for interface use only
 - [ ] Adaptive layout for iPad and for landscape
 - [ ] Measure and reduce battery cost over a full commute
 - [ ] Layer in gyroscope data if needed, to resolve direction on branching lines
@@ -107,3 +108,6 @@ Apache License 2.0 — see [LICENSE](LICENSE).
 If you build on this, section 4 of the license asks three things of you: pass the license
 on, keep the attribution in [NOTICE](NOTICE) with it, and say what you changed. Attribution
 is the point — credit is what this project asks for in return.
+
+The app icon derives from Google's Material Symbols `tram`, under the same license.
+[NOTICE](NOTICE) has the details.

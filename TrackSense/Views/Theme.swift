@@ -42,7 +42,21 @@ enum Theme {
     /// One tint for every row icon rather than a colour per row. Settings can afford a
     /// rainbow because it has sixty rows and the colour is a landmark; this app has four,
     /// and varying them would imply categories that do not exist.
-    static let iconTint = Color(red: 0.53, green: 0.47, blue: 0.60)
+    ///
+    /// `AccentColor`, which is `#F7A8B8` in both appearances — the same pink as the app
+    /// icon's background, so a tile and the icon are never two shades of almost the same
+    /// thing.
+    ///
+    /// It used to darken to `#E96A95` in light mode, to hold a white glyph at WCAG's 3:1
+    /// for non-text. That was dropped because it is a stricter bar than iOS applies to
+    /// this exact component: half of Apple's own system colours fail it behind a white
+    /// Settings glyph — `systemYellow` sits at 1.51:1, below this pink's 1.87:1. The row
+    /// label carries the meaning and the glyph is redundant with it, which is why the
+    /// platform treats the tile as decoration. Matching the icon is worth more here than
+    /// clearing a threshold the system itself doesn't.
+    ///
+    /// Any icon tile added later takes this too.
+    static let iconTint = Color.accentColor
 }
 
 extension View {
@@ -137,6 +151,33 @@ enum Keyboard {
 struct PageBackground: View {
     var body: some View {
         Color(.systemGroupedBackground).ignoresSafeArea()
+    }
+}
+
+/// The app icon, shown inside the app.
+///
+/// **It does not get the Home Screen's glass edge, and cannot.** That treatment is applied
+/// by the system when it renders a launcher icon from an Icon Composer `.icon` file;
+/// there is no API to ask for the composited result, and `glassEffect` is the wrong tool
+/// — it draws a material *behind* its content, so an opaque bitmap on top hides it. This
+/// was tried and reverted; don't retry it without a new API to point at.
+///
+/// The artwork is loaded from its own image set rather than from `AppIcon`. On iOS 26 the
+/// launcher asset can resolve to an internal rendition with no `CGImage`, and asking for
+/// it by name at runtime risks a crash — keeping a plain copy is the documented way round
+/// that.
+///
+/// The corner radius is the icon's own: iOS masks app icons with a superellipse whose
+/// radius is ≈22.4% of the side, so this is a ratio rather than a number.
+struct AppIconBadge: View {
+    var size: CGFloat
+
+    var body: some View {
+        Image("AppIconArt")
+            .resizable()
+            .aspectRatio(contentMode: .fit)
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.2237, style: .continuous))
     }
 }
 

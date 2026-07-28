@@ -37,8 +37,15 @@ consumer app.
   translucent Liquid Glass panels throughout; that was replaced, so don't reintroduce
   `glassEffect` on a panel.
 - **Liquid Glass survives only where the system puts it.** iOS 26 renders icon-only
-  toolbar items as circular glass by itself — which is what Settings does too. Nothing in
-  this project asks for it.
+  toolbar items as circular glass by itself — which is what Settings does too. The row
+  icon tiles ask for it explicitly (`SettingsIcon` → tinted glass). Nothing else does.
+- **The app icon shown in About is flat, and has to be.** The glass edge a launcher icon
+  gets is composited by the system from an Icon Composer `.icon`; no API returns that
+  result, and `glassEffect` cannot fake it because it draws a material *behind* its
+  content, which an opaque bitmap then hides. Tried, reverted, don't retry without a new
+  API to point at. It is also loaded from its own `AppIconArt` image set rather than by
+  asking for `AppIcon` at runtime — on iOS 26 the launcher asset can resolve to an
+  internal rendition with no `CGImage` and take the app down with it.
 - **Settings-shaped screens are a plain inset-grouped `List`, not hand-built cards.** The
   system already draws the radii, inset separators, press highlights and dark-mode fills,
   and a hand-rolled version drifts from it every release. It also makes the whole row
@@ -372,6 +379,13 @@ TrackSense/
   belong to the app's catalog.
 - Use Apple's own zh-Hant and ja terminology for system features (Dynamic Island is
   動態島 / ダイナミックアイランド, Live Activities is 即時動態 / ライブアクティビティ).
+- **SF Symbols are for the interface, never for the app icon.** Apple's licence forbids
+  using a symbol — "or glyphs that are substantially or confusingly similar" — in an app
+  icon, a logo, or any other trademark-related use, and reserves the right to demand a
+  change. So tracing `tram.fill` into an icon is out too, not just shipping it directly.
+  Inside the UI they are exactly what they are for, and the icon tiles, toolbar buttons
+  and About header all stay fine. The app icon came from Material Symbols instead, which
+  is Apache-2.0 and permits exactly this — see the licensing convention below.
 - **The project is Apache-2.0, for the attribution clause.** §4(d) gives a `NOTICE` file
   whose contents every downstream distributor has to reproduce — in a notice file, in the
   documentation, or in a display the derivative generates. Getting credit carried that far
@@ -429,12 +443,16 @@ thing to keep honest: it is what the next reader trusts first.
 2. **Collect real ride data; validate and tune thresholds** ← *currently here*
 3. Design the station data structure to replace the passenger-supplied stop count: let
    the user pick route / direction / destination (GTFS format under consideration)
-4. Adaptive layout for iPad and for landscape on both devices — see
+4. ~~App icon and accent colour~~ — **done.** The icon is a derivative of Material
+   Symbols' `tram` under Apache-2.0, *not* original artwork and *not* an SF Symbol, which
+   Apple licenses out of this use (see [Conventions](#conventions)). The attribution
+   Apache-2.0 requires lives in `NOTICE`. Accent is a single `#F7A8B8` in both appearances
+5. Adaptive layout for iPad and for landscape on both devices — see
    [Known limitations](#known-limitations-and-open-problems) for what it has to satisfy
-5. Measure and reduce battery cost over a full commute
-6. Layer in gyroscope data if needed, to resolve direction on branching lines
-7. Evaluate dwell-time filtering to reject unscheduled stops
-8. Open-source release: sample dataset and development notes
+6. Measure and reduce battery cost over a full commute
+7. Layer in gyroscope data if needed, to resolve direction on branching lines
+8. Evaluate dwell-time filtering to reject unscheduled stops
+9. Open-source release: sample dataset and development notes
    (README, LICENSE and NOTICE are done)
 
 ## Current work: calibration
