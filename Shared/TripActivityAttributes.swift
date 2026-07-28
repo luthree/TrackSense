@@ -2,6 +2,9 @@
 //  TripActivityAttributes.swift
 //  TrackSense
 //
+//  Copyright 2026 luthree
+//  Licensed under the Apache License, Version 2.0. See LICENSE for the full text.
+//
 //  Shared source: compiled into both the app and the widget extension. Keep it free of
 //  anything that only one of the two can import.
 //

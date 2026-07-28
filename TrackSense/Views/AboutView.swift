@@ -2,6 +2,9 @@
 //  AboutView.swift
 //  TrackSense
 //
+//  Copyright 2026 luthree
+//  Licensed under the Apache License, Version 2.0. See LICENSE for the full text.
+//
 
 import SwiftUI
 import UIKit
@@ -44,7 +47,7 @@ struct AboutView: View {
             } footer: {
                 VStack(spacing: 4) {
                     Text("Version \(EventLog.appVersion)")
-                    Text("MIT licensed open-source project")
+                    Text("Apache 2.0 licensed open-source project")
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.top, 12)

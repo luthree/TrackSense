@@ -259,7 +259,8 @@ appears to do this — which is the gap this project positions itself in.
 ```
 TrackSense/
 ├── .gitignore
-├── LICENSE                            # MIT
+├── LICENSE                            # Apache-2.0 (verbatim)
+├── NOTICE                             # Attribution propagated by Apache-2.0 §4(d)
 ├── README.md                          # Public-facing description
 ├── CLAUDE.md                          # This file
 ├── CLAUDE.local.md                    # Developer profile, not version controlled
@@ -371,6 +372,16 @@ TrackSense/
   belong to the app's catalog.
 - Use Apple's own zh-Hant and ja terminology for system features (Dynamic Island is
   動態島 / ダイナミックアイランド, Live Activities is 即時動態 / ライブアクティビティ).
+- **The project is Apache-2.0, for the attribution clause.** §4(d) gives a `NOTICE` file
+  whose contents every downstream distributor has to reproduce — in a notice file, in the
+  documentation, or in a display the derivative generates. Getting credit carried that far
+  is the reason for the licence, so **`NOTICE` is not decoration: keep it accurate, and
+  never drop it from a distribution.** Three consequences for day-to-day work:
+  - Every source file carries the two-line Apache header. New files get it too.
+  - Third-party material goes in `NOTICE`. It is the file the licence names, so a second
+    notices file would only be one more thing to drift out of sync with it.
+  - Apache-2.0 is incompatible with GPLv2 (GPLv3 is fine), and unlike GPL it does not
+    conflict with App Store distribution. Both facts constrain what can be pulled in.
 - **Check Apple's own guidance before deciding how a platform control behaves, and do it
   unprompted.** The Human Interface Guidelines, the framework documentation and the
   developer forums are the sources; what a single build happens to render is not. This
@@ -424,7 +435,7 @@ thing to keep honest: it is what the next reader trusts first.
 6. Layer in gyroscope data if needed, to resolve direction on branching lines
 7. Evaluate dwell-time filtering to reject unscheduled stops
 8. Open-source release: sample dataset and development notes
-   (README and MIT LICENSE are done)
+   (README, LICENSE and NOTICE are done)
 
 ## Current work: calibration
 

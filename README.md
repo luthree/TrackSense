@@ -102,4 +102,8 @@ open TrackSense.xcodeproj
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+Apache License 2.0 — see [LICENSE](LICENSE).
+
+If you build on this, section 4 of the license asks three things of you: pass the license
+on, keep the attribution in [NOTICE](NOTICE) with it, and say what you changed. Attribution
+is the point — credit is what this project asks for in return.
