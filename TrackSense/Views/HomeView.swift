@@ -16,24 +16,35 @@ struct HomeView: View {
             ZStack {
                 PageBackground()
 
-                // Explicitly vertical, and the content pinned to the viewport width.
-                // Without both, a subview that reports a wider ideal width lets the whole
-                // page drift sideways under a horizontal drag.
-                ScrollView(.vertical) {
-                    VStack(spacing: 18) {
-                        content
-                        IssueNotice(
-                            recorder: session.recorder,
-                            backgroundMode: session.backgroundMode,
-                            liveActivityUnavailable: session.liveActivityUnavailable
-                        )
+                GeometryReader { viewport in
+                    ScrollView(.vertical) {
+                        VStack(spacing: 18) {
+                            content
+                            IssueNotice(
+                                recorder: session.recorder,
+                                backgroundMode: session.backgroundMode,
+                                liveActivityUnavailable: session.liveActivityUnavailable
+                            )
+                        }
+                        .padding(.horizontal)
+                        .padding(.bottom, 32)
+                        // An exact width, not `maxWidth: .infinity`. That only *permits*
+                        // filling the viewport; a subview reporting a wider ideal width
+                        // still stretches the stack, and a scroll view whose content is
+                        // wider than its viewport pans sideways under a drag. Pinning the
+                        // width leaves nothing to pan — an over-wide child now has to
+                        // compress, which is visible and fixable, rather than silently
+                        // dragging the whole page off screen.
+                        //
+                        // Measured rather than hard-coded, so rotation and every size
+                        // class go through the same path. Making that width *look* right
+                        // on an iPad or a landscape phone is a separate job — see
+                        // CLAUDE.md § Known limitations.
+                        .frame(width: viewport.size.width)
+                        .animation(.cardReveal, value: session.phase)
                     }
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal)
-                    .padding(.bottom, 32)
-                    .animation(.cardReveal, value: session.phase)
+                    .scrollDismissesKeyboard(.interactively)
                 }
-                .scrollDismissesKeyboard(.interactively)
             }
             // Anywhere on the screen, not just the card: a tap that is not on a control
             // puts the keyboard away, and the field commits on losing focus so nothing

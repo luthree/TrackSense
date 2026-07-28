@@ -223,6 +223,17 @@ These are anticipated design problems, not bugs:
 - **Battery cost is unmeasured.** 50 Hz device motion plus a background location session,
   held for an entire commute, is not free. Nothing has been profiled yet — measure it
   during step 5, alongside the threshold calibration.
+- **The layout is a phone layout everywhere.** The card column fills whatever width it is
+  given, so an iPad or a landscape phone gets a stretched version of the portrait screen
+  rather than a design of its own. Deliberately deferred to a later branch; when it is
+  picked up, the requirements are:
+  - iPad portrait *and* landscape, and iPhone landscape, each have to look considered —
+    not one rule applied to all of them.
+  - **The navigation title has to line up with the cards' leading edge.** Capping the
+    column and centring it was tried and left the system's large title pinned to the
+    screen edge while the cards sat in the middle, which looks broken. Whatever the
+    layout ends up being, that alignment is the constraint that decides it.
+  - Home and About are both card-shaped, so they should reach the same answer.
 - **No station mapping**: there is no station data structure yet; this depends on a
   "select route + direction + origin/destination before boarding" flow
 - **Uncalibrated thresholds**: these must be tuned against real ride data;
@@ -407,10 +418,12 @@ thing to keep honest: it is what the next reader trusts first.
 2. **Collect real ride data; validate and tune thresholds** ← *currently here*
 3. Design the station data structure to replace the passenger-supplied stop count: let
    the user pick route / direction / destination (GTFS format under consideration)
-4. Measure and reduce battery cost over a full commute
-5. Layer in gyroscope data if needed, to resolve direction on branching lines
-6. Evaluate dwell-time filtering to reject unscheduled stops
-7. Open-source release: sample dataset and development notes
+4. Adaptive layout for iPad and for landscape on both devices — see
+   [Known limitations](#known-limitations-and-open-problems) for what it has to satisfy
+5. Measure and reduce battery cost over a full commute
+6. Layer in gyroscope data if needed, to resolve direction on branching lines
+7. Evaluate dwell-time filtering to reject unscheduled stops
+8. Open-source release: sample dataset and development notes
    (README and MIT LICENSE are done)
 
 ## Current work: calibration

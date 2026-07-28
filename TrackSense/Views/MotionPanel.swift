@@ -53,12 +53,19 @@ struct MotionPanel: View {
 
     private func readout(caption: LocalizedStringKey, value: String) -> some View {
         VStack(spacing: 3) {
+            // These are the widest things on the screen — `2.49e-05` in one unbreakable
+            // token, and a sample count that reaches six figures over a commute. Shrinking
+            // beats truncating for a number, and both beat pushing the card wider.
             Text(value)
                 .font(.callout.weight(.semibold))
                 .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
             Text(caption)
                 .font(.caption2)
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)

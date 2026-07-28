@@ -60,6 +60,7 @@ These are anticipated design problems, not bugs:
 - **Passenger-supplied stop count** — a miscount can't be detected, because nothing else in the system knows where the train is
 - **Background counting depends on location permission** — see above. Declining it makes the app foreground-only.
 - **Battery cost is unmeasured** — 50 Hz motion sampling plus a background location session, held for a whole commute, is not free. Nothing has been profiled yet.
+- **Phone layout everywhere** — the app builds for iPad and rotates, but the card column just fills whatever width it is given, so a tablet or a landscape phone gets a stretched portrait screen rather than a layout of its own
 - **No station mapping** — there is no station data structure yet
 - **Uncalibrated thresholds** — these must be tuned against real ride data; theoretical values are not trustworthy
 
@@ -75,6 +76,7 @@ Both are tied to specific networks or closed products. No public open-source lib
 - [x] **MVP** — accelerometer-only state machine plus CSV export
 - [ ] Collect real ride data; validate and tune thresholds
 - [ ] Design the station data structure to replace the manual stop count (GTFS format under consideration)
+- [ ] Adaptive layout for iPad and for landscape
 - [ ] Measure and reduce battery cost over a full commute
 - [ ] Layer in gyroscope data if needed, to resolve direction on branching lines
 - [ ] Dwell-time filtering to reject unscheduled stops
