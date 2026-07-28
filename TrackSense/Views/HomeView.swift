@@ -7,6 +7,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 struct HomeView: View {
     @ObservedObject var session: TripSession
@@ -91,8 +92,80 @@ struct HomeView: View {
             }
             MotionPanel(recorder: session.recorder)
                 .transition(.cardAppear)
+            GroundTruthCard(recorder: session.recorder)
             TripControls(session: session)
         }
+    }
+}
+
+/// Two buttons that write "the train started" and "the train stopped" into the recording,
+/// so the detector's guesses can be scored against what a person saw out of the window.
+///
+/// **Only present with the developer options unlocked, and only while a recording is
+/// actually retaining samples.** With them locked this is not a hidden or a disabled
+/// control — it is not in the view tree at all, and the home screen is byte-for-byte the
+/// one a passenger sees. That is the constraint this card is built around; looks come
+/// second, and it is deliberately plain.
+///
+/// The two are independent. Pressing *departed* five times without a *stopped* between
+/// them is allowed and recorded five times, because that is what a person leaning against
+/// a door actually does — double-presses, missed ones, corrections — and a control that
+/// quietly swallowed the extras would be hiding the uncertainty the calibration exists to
+/// measure.
+private struct GroundTruthCard: View {
+    /// Observed directly, which means this redraws at the waveform's 12.5 Hz even though
+    /// nothing on it changes that often. Accepted rather than mirrored through
+    /// `TripSession` the way `motionState` is: this card only exists during a calibration
+    /// ride, and it sits directly below `MotionPanel`, which is redrawing at that rate
+    /// anyway and is far more expensive. Mirror it if it ever ships to a passenger.
+    @ObservedObject var recorder: MotionRecorder
+    @ObservedObject private var developer = DeveloperSettings.shared
+
+    var body: some View {
+        if developer.isUnlocked, recorder.isRetainingSamples, recorder.isRecording {
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Ground truth")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+
+                HStack(spacing: 12) {
+                    // Different weights, not decoration: on a calibration ride you are
+                    // watching the platform, not the screen, and the press has to confirm
+                    // itself through your thumb.
+                    markButton(.departed, title: "Departed", symbol: "arrow.right", haptic: .light)
+                    markButton(.stopped, title: "Stopped", symbol: "stop.fill", haptic: .heavy)
+                }
+            }
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .cardSurface(cornerRadius: 22)
+            .transition(.cardAppear)
+        }
+    }
+
+    private func markButton(
+        _ kind: GroundTruthMark,
+        title: LocalizedStringKey,
+        symbol: String,
+        haptic: UIImpactFeedbackGenerator.FeedbackStyle
+    ) -> some View {
+        Button {
+            // Only buzz if it was actually written. The guard inside `mark` is the same
+            // one the view already checked, but a confirming tap for a mark that went
+            // nowhere is the one lie this control must not tell.
+            if recorder.mark(kind) { Haptics.impact(haptic) }
+        } label: {
+            VStack(spacing: 2) {
+                Label(title, systemImage: symbol)
+                    .font(.subheadline.weight(.semibold))
+                Text(verbatim: "\(recorder.markCounts[kind] ?? 0)")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
+        }
+        .glassButtonStyle()
     }
 }
 

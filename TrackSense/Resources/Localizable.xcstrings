@@ -376,6 +376,23 @@
         }
       }
     },
+    "Departed": {
+      "comment": "Developer-only button: the train started moving.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "発車"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開車"
+          }
+        }
+      }
+    },
     "Destination (optional)": {
       "comment": "Label above the destination text field on the setup card.",
       "localizations": {
@@ -525,6 +542,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "下一站下車"
+          }
+        }
+      }
+    },
+    "Ground truth": {
+      "comment": "Developer-only card on the home screen: marking what the train actually did.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実際の動き"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "實際狀況"
           }
         }
       }

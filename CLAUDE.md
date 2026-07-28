@@ -172,6 +172,24 @@ an hour to hold for nobody. With it on, every finished trip is written to
 `RecordingStore` and stays there until deleted; the home screen has no export button at
 all, because the export belongs with the rest of the calibration workflow.
 
+**The one developer control that is not in the developer options is the ground truth
+card**, which sits on the home screen during a trip — because that is where a thumb is
+while a train is moving, and a mark two taps away is a mark placed late. It writes the
+`mark` column described in [step 4](#4-csvexporter--done).
+
+Three things about it:
+
+- **With the unlock off it is not in the view tree at all** — not hidden, not disabled.
+  The passenger's home screen has to stay exactly the passenger's home screen, and that
+  constraint outranks how the card looks. It is deliberately plain.
+- It also stays away when the recording is not retaining samples, which is the case for a
+  trip started *before* the unlock. A mark with nowhere to go is the one lie the control
+  must not tell, so the haptic fires only on a write that took.
+- **The two buttons are independent, and neither validates the other.** Five departures
+  with no stop between them are recorded as five. A person leaning against a door
+  double-presses, misses one, and corrects themselves; a control that quietly swallowed
+  the extras would be hiding the uncertainty the calibration exists to measure.
+
 Four notes on what is deliberately *not* there:
 
 - **The thresholds are read-only.** A knob without real data to calibrate against only
@@ -563,9 +581,14 @@ why things are the way they are. The algorithm itself is not restated here — s
 
 ### 4. CSVExporter — done
 
-- Columns: `elapsed_s,x_g,y_g,z_g,magnitude_g,variance,state` — the raw axes *and* the
-  derived magnitude, the variance the detector actually computed, and the state it
+- Columns: `elapsed_s,x_g,y_g,z_g,magnitude_g,variance,state,mark` — the raw axes *and*
+  the derived magnitude, the variance the detector actually computed, and the state it
   produced, so a classification can be audited against its own input
+- **`mark` is the ground truth**, and it is what makes the rest of the file scorable.
+  Empty on almost every row; `depart` or `stop` on the single sample a button press landed
+  on. `state` is what uncalibrated thresholds guessed, `mark` is what a person watching out
+  of the window saw, and **a row where the two disagree is the thing step 5 is looking
+  for.**
 - `ShareLink` with a `FileRepresentation`. `DataRepresentation.suggestedFileName` would be
   the tidier fit but is iOS 17+, and the filename matters: exports get compared against
   handwritten arrival times later.
@@ -580,7 +603,10 @@ why things are the way they are. The algorithm itself is not restated here — s
 This is the outstanding work. Everything above is unverified against reality until it is.
 
 - The simulator is entirely useless here
-- Note the true arrival times while recording, otherwise there is no ground truth
+- **Press the ground truth buttons on the home screen as the train actually starts and
+  stops.** That is what the `mark` column is, and it replaces writing arrival times down
+  by hand — a note on paper still has to be aligned against the recording afterwards,
+  whereas a mark is already on the right row.
 - **First thing to check:** a synthetic smoke test put the variance of a 0.12 g uniform
   vibration at roughly 0.0011, below the current `movingVariance` of 0.0020. Real
   carriage vibration may well sit in that range, which would mean the threshold is too

@@ -40,6 +40,13 @@ final class MotionRecorder: ObservableObject {
     @Published private(set) var sampleCount = 0
     @Published private(set) var isRecording = false
     @Published private(set) var issue: Issue?
+    /// Whether this recording is keeping raw samples — and therefore whether a ground
+    /// truth mark has anywhere to go. Decided once at `start(retainingSamples:)`, so
+    /// unlocking the developer options mid-trip does not retroactively make it true.
+    @Published private(set) var isRetainingSamples = false
+    /// How many marks of each kind have been placed. Display only: the recording itself is
+    /// the record, and these exist so a finger on a button gets an answer.
+    @Published private(set) var markCounts: [GroundTruthMark: Int] = [:]
 
     private(set) var recordingStartedAt = Date()
 
@@ -75,6 +82,12 @@ final class MotionRecorder: ObservableObject {
     private var referenceTimestamp: TimeInterval?
     /// Previous sample's raw timestamp, used to spot a delivery gap.
     private var lastTimestamp: TimeInterval?
+    /// Set from the main thread, consumed by the next sample to arrive.
+    ///
+    /// A mark is a moment, and the nearest thing to that moment the recording has is the
+    /// next row — at 50 Hz, within 20 ms of the press. Attaching it to a timestamp of its
+    /// own would mean a second series to align against the first for no extra accuracy.
+    private var pendingMark: GroundTruthMark?
     private var latestState: MotionState = .unknown
     private var latestVariance = 0.0
     private var arrivals = 0
@@ -104,6 +117,7 @@ final class MotionRecorder: ObservableObject {
         processingQueue.sync {
             detector.reset()
             retainsSamples = retainingSamples
+            pendingMark = nil
             recorded = []
             displayRing.removeAll(keepingCapacity: true)
             bucketPeak = 0
@@ -121,6 +135,8 @@ final class MotionRecorder: ObservableObject {
         currentVariance = 0
         arrivalCount = 0
         sampleCount = 0
+        isRetainingSamples = retainingSamples
+        markCounts = [:]
         isRecording = true
 
         motionManager.deviceMotionUpdateInterval = Thresholds.sampleInterval
@@ -171,6 +187,23 @@ final class MotionRecorder: ObservableObject {
         }
     }
 
+    /// Notes what the carriage is actually doing, for the recording to be calibrated
+    /// against.
+    ///
+    /// A no-op unless raw samples are being kept — with the developer options locked there
+    /// is no recording for a mark to attach to, and the button that calls this is not on
+    /// screen either. Returns whether it took.
+    @discardableResult
+    func mark(_ kind: GroundTruthMark) -> Bool {
+        guard isRecording, isRetainingSamples else { return false }
+        // Not `sync`: this is called from a finger on a button, and blocking the main
+        // thread behind a 50 Hz handler to set one enum is the wrong trade.
+        processingQueue.async { [weak self] in self?.pendingMark = kind }
+        markCounts[kind, default: 0] += 1
+        EventLog.shared.log(.trip, "Ground truth: \(kind.rawValue) (#\(markCounts[kind] ?? 0))")
+        return true
+    }
+
     /// Snapshots the raw recording for export. Copy-on-write means this is a retain, not
     /// a copy of the whole buffer.
     func makeCSVFile() -> MotionCSVFile {
@@ -210,8 +243,14 @@ final class MotionRecorder: ObservableObject {
         let result = detector.process(sample)
         if retainsSamples {
             recorded.append(
-                ClassifiedSample(sample: sample, variance: result.variance, state: result.state)
+                ClassifiedSample(
+                    sample: sample,
+                    variance: result.variance,
+                    state: result.state,
+                    mark: pendingMark
+                )
             )
+            pendingMark = nil
         }
 
         let previousState = latestState

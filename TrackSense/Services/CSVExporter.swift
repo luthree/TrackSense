@@ -18,7 +18,11 @@ import UniformTypeIdentifiers
 /// the detector actually computed, and the state it produced.
 enum CSVExporter {
 
-    static let header = "elapsed_s,x_g,y_g,z_g,magnitude_g,variance,state"
+    /// `mark` is empty on almost every row. It carries `depart` or `stop` on the single
+    /// sample a button press landed on — what the carriage was actually doing, against the
+    /// `state` the thresholds guessed. A row where the two disagree is the whole reason
+    /// this file exists.
+    static let header = "elapsed_s,x_g,y_g,z_g,magnitude_g,variance,state,mark"
 
     static func csv(from samples: [ClassifiedSample]) -> String {
         var lines = [String]()
@@ -31,14 +35,15 @@ enum CSVExporter {
             // separator stays "." on a device set to a comma locale.
             lines.append(
                 String(
-                    format: "%.4f,%.6f,%.6f,%.6f,%.6f,%.8f,%@",
+                    format: "%.4f,%.6f,%.6f,%.6f,%.6f,%.8f,%@,%@",
                     sample.timestamp,
                     sample.x,
                     sample.y,
                     sample.z,
                     sample.magnitude,
                     entry.variance,
-                    entry.state.csvValue
+                    entry.state.csvValue,
+                    entry.mark?.rawValue ?? ""
                 )
             )
         }
