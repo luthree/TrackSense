@@ -107,6 +107,23 @@ final class LiveActivityController {
         }
     }
 
+    /// Takes every trip activity off the screen immediately.
+    ///
+    /// Not the same as `end(trip:motion:)`, which leaves the final state up for a while
+    /// on purpose. Once the passenger has asked for a new trip, the old one's count is
+    /// just wrong — and by then `activity` is usually already nil, because both ending
+    /// paths release it while the activity is still displayed. So this asks ActivityKit
+    /// what is actually live rather than trusting what we are holding, which also clears
+    /// anything left over from a previous launch.
+    func dismissAll() {
+        activity = nil
+        Task {
+            for activity in Activity<TripActivityAttributes>.activities {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
+        }
+    }
+
     private static func state(for trip: Trip, motion: MotionState) -> TripActivityAttributes.ContentState {
         TripActivityAttributes.ContentState(
             stopsPassed: trip.stopsPassed,

@@ -113,7 +113,11 @@ final class TripSession: ObservableObject {
 
     /// Clears the finished trip and returns the home screen to the stop picker.
     func reset() {
-        endTrip()
+        endTrip() // no-op unless the trip is still running
+        // A finished trip's activity is deliberately left on screen for a while, so
+        // asking for a new one has to take it down explicitly — otherwise the Dynamic
+        // Island keeps showing a count for a journey that is over.
+        liveActivity.dismissAll()
         trip = nil
         phase = .setup
     }

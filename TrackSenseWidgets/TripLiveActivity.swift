@@ -28,39 +28,50 @@ struct TripLiveActivity: Widget {
             .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             DynamicIsland {
+                // The expanded island also sizes to its content, so these insets are what
+                // keep the figures off its edges and the whole thing looking centred.
                 DynamicIslandExpandedRegion(.leading) {
                     CountBlock(value: context.state.stopsPassed, caption: "Passed")
                         .foregroundStyle(.secondary)
+                        .padding(.leading, 6)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     CountBlock(value: context.state.stopsLeft, caption: "Left")
                         .foregroundStyle(context.tint)
+                        .padding(.trailing, 6)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     DestinationLabel(destination: context.attributes.destination)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .padding(.top, 4)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 6) {
-                        ProgressView(value: context.progress)
-                            .tint(context.tint)
+                        TripProgressBar(value: context.progress, tint: context.tint)
                         StatusLabel(state: context.state, isStale: context.isStale)
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
+                    .padding(.horizontal, 6)
+                    .padding(.bottom, 4)
                 }
             } compactLeading: {
+                // The island grows to fit whatever it is given, so this padding is what
+                // widens the background and stops the glyph sitting against its edge.
                 Image(systemName: context.isStale ? "zzz" : context.state.symbolName)
                     .foregroundStyle(context.tint)
+                    .padding(.leading, 4)
             } compactTrailing: {
                 Text(verbatim: "\(context.state.stopsLeft)")
                     .monospacedDigit()
                     .foregroundStyle(context.tint)
+                    .padding(.trailing, 4)
             } minimal: {
                 Text(verbatim: "\(context.state.stopsLeft)")
                     .monospacedDigit()
                     .foregroundStyle(context.tint)
+                    .padding(.horizontal, 2)
             }
             .keylineTint(context.tint)
         }
@@ -106,8 +117,7 @@ private struct LockScreenView: View {
                     .foregroundStyle(.secondary)
             }
 
-            ProgressView(value: progress)
-                .tint(tint)
+            TripProgressBar(value: progress, tint: tint)
         }
         .padding()
         .opacity(isStale ? 0.55 : 1)
@@ -124,6 +134,31 @@ private struct LockScreenView: View {
 }
 
 // MARK: - Pieces
+
+/// The progress bar, drawn rather than taken from `ProgressView`.
+///
+/// `ProgressView`'s track follows the widget's accent colour, and this app's accent asset
+/// is empty — so the bar came out system blue next to a cyan figure. `.tint()` is meant to
+/// override that but is not honoured reliably in the Dynamic Island's rendering
+/// environment, and two capsules leave nothing to be unreliable about.
+private struct TripProgressBar: View {
+    let value: Double
+    let tint: Color
+
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                Capsule().fill(tint.opacity(0.25))
+                Capsule()
+                    .fill(tint)
+                    .frame(width: geometry.size.width * min(max(value, 0), 1))
+            }
+        }
+        .frame(height: 5)
+        .accessibilityElement()
+        .accessibilityValue(Text(value, format: .percent.precision(.fractionLength(0))))
+    }
+}
 
 private struct CountBlock: View {
     let value: Int
