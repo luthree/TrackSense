@@ -44,6 +44,20 @@ struct AboutView: View {
                 Text("The detection thresholds have not been calibrated against real rides yet. Treat the count as an experiment rather than a guarantee, and don't rely on it for a stop you can't afford to miss.")
             } header: {
                 Text("Accuracy")
+            }
+
+            // The footer rides on this section rather than the one above it, so the
+            // sentence naming the licence sits directly under the row that opens it.
+            Section {
+                NavigationLink {
+                    AcknowledgementsView()
+                } label: {
+                    Label {
+                        Text("Acknowledgements")
+                    } icon: {
+                        SettingsIcon(symbol: "heart.fill")
+                    }
+                }
             } footer: {
                 VStack(spacing: 4) {
                     Text("Version \(EventLog.appVersion)")

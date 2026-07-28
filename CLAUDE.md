@@ -297,6 +297,7 @@ TrackSense/
     │   ├── HomeView.swift             # The app. Settings gear in its toolbar
     │   ├── SettingsView.swift         # Sheet: alert toggles, → Developer / → About
     │   ├── AboutView.swift            # Info + the app title that unlocks developer mode
+    │   ├── AcknowledgementsView.swift # Credits + the bundled LICENSE and NOTICE
     │   ├── DeveloperOptionsView.swift # Recordings, log, simulate a stop, thresholds
     │   ├── RecordingsView.swift       # Developer options → saved rides, export, delete
     │   ├── EventLogView.swift         # Developer options → diagnostic log
@@ -377,8 +378,14 @@ TrackSense/
   app's produces the raw key on the Lock Screen. Strings the app *passes to* ActivityKit
   (the arrival `AlertConfiguration`) are the reverse case: the app creates them, so they
   belong to the app's catalog.
-- Use Apple's own zh-Hant and ja terminology for system features (Dynamic Island is
-  動態島 / ダイナミックアイランド, Live Activities is 即時動態 / ライブアクティビティ).
+- **Apple's own zh-Hant (Taiwan) wording is the standard, and it outranks whatever reads
+  more naturally.** Not just feature names — ordinary UI verbs too. Checked against
+  Apple's zh-tw documentation rather than assumed: Save is 儲存 (not 保存), Export is
+  輸出 (not 匯出), Restore is 回復, Erase is 清除, Reset is 重置. Dynamic Island is
+  動態島 / ダイナミックアイランド, Live Activities is 即時動態 / ライブアクティビティ.
+  Where Apple's term is itself ambiguous — 回復 is read as 回覆 by many readers — prefer
+  a *different* Apple term that is not (重置), rather than a non-Apple synonym (恢復).
+  Japanese follows Apple's style of spacing half-width numerals: 「毎秒 50 回」, 「1 駅」.
 - **SF Symbols are for the interface, never for the app icon.** Apple's licence forbids
   using a symbol — "or glyphs that are substantially or confusingly similar" — in an app
   icon, a logo, or any other trademark-related use, and reserves the right to demand a
@@ -392,6 +399,11 @@ TrackSense/
   is the reason for the licence, so **`NOTICE` is not decoration: keep it accurate, and
   never drop it from a distribution.** Three consequences for day-to-day work:
   - Every source file carries the two-line Apache header. New files get it too.
+  - **§4(a) says recipients get a copy of the licence, and the recipient of an installed
+    app is the passenger** — who never sees the repository. So `LICENSE` and `NOTICE` are
+    wired into the app target's Resources phase by hand (they sit outside the synchronized
+    groups) and shown verbatim under About → Acknowledgements. Bundling the real files
+    rather than a copy is deliberate: a second copy is a second thing to forget.
   - Third-party material goes in `NOTICE`. It is the file the licence names, so a second
     notices file would only be one more thing to drift out of sync with it.
   - Apache-2.0 is incompatible with GPLv2 (GPLv3 is fine), and unlike GPL it does not

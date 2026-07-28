@@ -14,7 +14,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開啟開發者選項時，每次行程結束都會保存一份記錄。"
+            "value": "開啟開發者選項時，每次行程結束都會儲存一份錄製檔案。"
           }
         }
       }
@@ -31,7 +31,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開啟開發者選項時，每次行程結束都會保存一份記錄；關閉時完全不記錄。"
+            "value": "開啟開發者選項時，每次行程結束都會儲存一份錄製檔案；關閉時完全不記錄。"
           }
         }
       }
@@ -70,6 +70,23 @@
         }
       }
     },
+    "Acknowledgements": {
+      "comment": "About screen row leading to licence and credits.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "謝辞"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "致謝"
+          }
+        }
+      }
+    },
     "Add a stop": {
       "comment": "Accessibility label for the plus button on the stop picker.",
       "localizations": {
@@ -100,6 +117,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "提醒"
+          }
+        }
+      }
+    },
+    "Apache 2.0 licensed open-source project": {
+      "comment": "About screen footer.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apache 2.0 ライセンスのオープンソースプロジェクト"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apache 2.0 授權的開源專案"
+          }
+        }
+      }
+    },
+    "Apache License 2.0": {
+      "comment": "Licence name. Keep in English — it is a proper noun.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apache License 2.0"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apache License 2.0"
           }
         }
       }
@@ -240,6 +291,40 @@
         }
       }
     },
+    "Copyright 2026 luthree": {
+      "comment": "Copyright line. Do not translate the name.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copyright 2026 luthree"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copyright 2026 luthree"
+          }
+        }
+      }
+    },
+    "Copyright Google LLC, licensed under the Apache License 2.0 — the same licence as this app, so the text above covers it too.": {
+      "comment": "Footer under the Material Symbols section.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copyright Google LLC、Apache License 2.0 に基づいて使用しています。本アプリと同じライセンスのため、上記の全文がこれも対象とします。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copyright Google LLC，依 Apache License 2.0 授權 —— 與本 App 相同，因此上方的授權全文同時涵蓋它。"
+          }
+        }
+      }
+    },
     "Counts a stop as though the detector had seen one.": {
       "comment": "Explains what the simulate-a-stop button does.",
       "localizations": {
@@ -286,7 +371,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "刪除所有錄製記錄、清空事件記錄，並回復預設設定？"
+            "value": "刪除所有錄製檔案、清空事件記錄，並將設定重置為預設值？"
           }
         }
       }
@@ -422,7 +507,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "匯出"
+            "value": "輸出"
           }
         }
       }
@@ -513,19 +598,19 @@
         }
       }
     },
-    "Apache 2.0 licensed open-source project": {
-      "comment": "About screen footer.",
+    "Material Symbols": {
+      "comment": "Section header. Product name, keep in English.",
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apache 2.0 ライセンスのオープンソースプロジェクト"
+            "value": "Material Symbols"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apache 2.0 授權的開源專案"
+            "value": "Material Symbols"
           }
         }
       }
@@ -627,7 +712,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "尚無錄製記錄"
+            "value": "尚無錄製檔案"
           }
         }
       }
@@ -649,6 +734,23 @@
         }
       }
     },
+    "Notices": {
+      "comment": "Row opening the bundled NOTICE file.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "告知事項"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聲明"
+          }
+        }
+      }
+    },
     "Recording": {
       "comment": "Accessibility label for the pulsing dot shown while the sensor is live.",
       "localizations": {
@@ -661,7 +763,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "記錄中"
+            "value": "錄製中"
           }
         }
       }
@@ -678,7 +780,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "錄製記錄"
+            "value": "錄製檔案"
           }
         }
       }
@@ -747,7 +849,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "回復預設設定、刪除所有錄製記錄、清空事件記錄，並重新鎖定開發者選項 —— 回到 App 出廠的狀態。"
+            "value": "將設定重置為預設值、刪除所有錄製檔案、清空事件記錄，並重新鎖定開發者選項 —— 回到 App 出廠的狀態。"
           }
         }
       }
@@ -803,23 +905,6 @@
         }
       }
     },
-    "Start a trip first": {
-      "comment": "Why the simulate-a-stop button is disabled.",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "先に乗車を開始してください"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "請先開始行程"
-          }
-        }
-      }
-    },
     "Start Trip": {
       "comment": "Primary button on the home screen setup card.",
       "localizations": {
@@ -837,6 +922,23 @@
         }
       }
     },
+    "Start a trip first": {
+      "comment": "Why the simulate-a-stop button is disabled.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先に乗車を開始してください"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請先開始行程"
+          }
+        }
+      }
+    },
     "Stopped": {
       "comment": "Classified state: the carriage is standing still.",
       "localizations": {
@@ -850,23 +952,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "停止中"
-          }
-        }
-      }
-    },
-    "stops": {
-      "comment": "Unit caption under the big stop count on the setup card.",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "駅"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "站"
           }
         }
       }
@@ -934,7 +1019,24 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "左滑可刪除記錄。"
+            "value": "左滑可刪除錄製檔案。"
+          }
+        }
+      }
+    },
+    "The app icon is a derivative of the “tram” symbol from Google's Material Symbols, recoloured and combined with additional elements. The tram shape itself is Google's.": {
+      "comment": "Attribution for the icon.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App アイコンは Google の Material Symbols の「tram」シンボルを基に、色を変更し他の要素と組み合わせた二次的著作物です。トラムの形状自体は Google のものです。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "App 圖示衍生自 Google Material Symbols 的「tram」符號，經過重新上色並結合其他元素。電車形狀本身屬於 Google。"
           }
         }
       }
@@ -1061,6 +1163,23 @@
     "TrackSense": {
       "comment": "App name. Never translated.",
       "shouldTranslate": false
+    },
+    "TrackSense is open source. You are free to use, change and redistribute it — the licence asks in return that this credit travels with it.": {
+      "comment": "Acknowledgements screen intro.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TrackSense はオープンソースです。自由に使用、変更、再配布できます。ライセンスが求めるのは、このクレジットを一緒に引き継ぐことだけです。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TrackSense 是開源軟體。你可以自由使用、修改與再散布 —— 授權唯一的要求，是讓這份標示隨著它一起流傳。"
+          }
+        }
+      }
     },
     "TrackSense never reads your position. iOS only lets an app keep reading motion sensors in the background while a location session is running, so location is requested for one reason: to keep counting while you use other apps. Underground there is no position to read anyway.": {
       "comment": "The honest explanation for why a no-GPS app asks for location access.",
@@ -1215,24 +1334,6 @@
         }
       }
     },
-    "You can leave TrackSense now. It keeps counting stops in the background and alerts you when you arrive.": {
-      "comment": "Shown while a trip runs and background sensing is available — the normal case.",
-      "extractionState": "stale",
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "TrackSense を離れて大丈夫です。バックグラウンドで駅数を数え続け、到着時にお知らせします。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你可以離開 TrackSense 了。它會在背景繼續數站，到站時提醒你。"
-          }
-        }
-      }
-    },
     "Your stop": {
       "comment": "Fallback used when the passenger did not name their destination.",
       "localizations": {
@@ -1246,6 +1347,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "你的下車站"
+          }
+        }
+      }
+    },
+    "stops": {
+      "comment": "Unit caption under the big stop count on the setup card.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "駅"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "站"
           }
         }
       }
