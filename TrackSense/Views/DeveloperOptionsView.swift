@@ -118,7 +118,17 @@ struct DeveloperOptionsView: View {
             }
 
             Section {
-                Button(role: .destructive, action: lockAndLeave) {
+                Button(role: .destructive) {
+                    // The same reasoning as `reset()`: nothing appears where the finger
+                    // is, and the only visible result — this screen popping — looks
+                    // identical to tapping Back by accident. `.rigid` rather than the
+                    // unlock's `.success`, because locking is not an achievement.
+                    //
+                    // Fired here and not inside `lockAndLeave()`, which `reset()` also
+                    // calls after its own haptic; sharing it would double-buzz that path.
+                    Haptics.impact(.rigid)
+                    lockAndLeave()
+                } label: {
                     Text("Turn Off Developer Options")
                 }
             }

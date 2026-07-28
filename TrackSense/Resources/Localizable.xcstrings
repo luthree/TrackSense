@@ -512,6 +512,23 @@
         }
       }
     },
+    "Get off at the next stop": {
+      "comment": "Live Activity alert body, one stop before the destination.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の駅で降りてください"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一站下車"
+          }
+        }
+      }
+    },
     "Home": {
       "comment": "Tab bar label for the trip screen.",
       "extractionState": "stale",
@@ -747,6 +764,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "聲明"
+          }
+        }
+      }
+    },
+    "One stop left": {
+      "comment": "Live Activity alert title, one stop before the destination.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残り 1 駅"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩最後一站"
           }
         }
       }

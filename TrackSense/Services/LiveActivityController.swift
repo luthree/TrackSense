@@ -63,6 +63,28 @@ final class LiveActivityController {
         Task { await activity.update(content) }
     }
 
+    /// Warns that the next stop is the passenger's, and leaves the activity running.
+    ///
+    /// Same mechanism as `announceArrival(trip:)` — an `update` carrying an
+    /// `AlertConfiguration` is the only way to make iOS expand the Dynamic Island — but
+    /// deliberately *not* the same ending. The ride is not over, so the activity stays up
+    /// and keeps counting; only the alert is spent.
+    ///
+    /// This is the alert that is actually useful. By the time "you have arrived" fires the
+    /// doors are already open, and a passenger who has to stand up, gather a bag and cross
+    /// a carriage needed to know one stop earlier.
+    func announceFinalApproach(trip: Trip, motion: MotionState) {
+        guard let activity else { return }
+
+        let content = ActivityContent(state: Self.state(for: trip, motion: motion), staleDate: nil)
+        let alert = AlertConfiguration(
+            title: "One stop left",
+            body: "Get off at the next stop",
+            sound: .default
+        )
+        Task { await activity.update(content, alertConfiguration: alert) }
+    }
+
     /// Announces that the passenger has reached their stop, then retires the activity.
     ///
     /// The `AlertConfiguration` is the point: an update carrying one is what makes iOS

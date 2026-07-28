@@ -41,7 +41,9 @@ Machine learning is deliberately left out for now. The goal is first to establis
 
 ### How you use it
 
-Tell it how many stops you're riding — there's no route map in this version — then put your phone away and do whatever you were going to do. The count carries on in the background and in the Dynamic Island; arriving at your stop expands the island and alerts you.
+Tell it how many stops you're riding — there's no route map in this version — then put your phone away and do whatever you were going to do. The count carries on in the background and in the Dynamic Island.
+
+You get told twice. One stop out, the island expands with *get off at the next stop* — the alert that is actually useful, because standing up, gathering a bag and crossing a carriage all have to happen before the doors open. Arriving fires the second alert.
 
 The app itself shows the live waveform, the current classification, and the raw variance the decision was made from. That screen is for development and calibration, not for staring at during a commute.
 
@@ -62,6 +64,7 @@ These are anticipated design problems, not bugs:
 - **Battery cost is unmeasured** — 50 Hz motion sampling plus a background location session, held for a whole commute, is not free. Nothing has been profiled yet.
 - **Phone layout everywhere** — the app builds for iPad and rotates, but the card column just fills whatever width it is given, so a tablet or a landscape phone gets a stretched portrait screen rather than a layout of its own
 - **No station mapping** — there is no station data structure yet
+- **The two alerts feel the same in a pocket** — "one stop left" and "arrived" both raise a Live Activity alert, and iOS vibrates identically for both. `AlertConfiguration` exposes a sound and nothing else, and an app cannot vibrate at all while it is not frontmost, so with the phone away only the wording on the Lock Screen tells them apart
 - **Uncalibrated thresholds** — these must be tuned against real ride data; theoretical values are not trustworthy
 
 ## Related work

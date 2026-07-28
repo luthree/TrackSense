@@ -149,10 +149,12 @@ nobody is watching, which matters on a battery that now has to last a whole comm
 The settings sheet holds a single switch (`AppSettings.arrivalAlertEnabled`) and the ways
 through to the developer options and About. One switch rather than two because the parts
 were never independent: the Live Activity *is* the feedback system — it carries the count
-into the Dynamic Island and its `AlertConfiguration` is what alerts on arrival — so
+into the Dynamic Island and its `AlertConfiguration` raises both alerts — so
 "Live Activity off, alert on" had nothing to alert through, and "Live Activity on, alert
 off" left a counter you had to keep watching, which is the usage model the project
-exists to reject. No app title or version on it: a sheet gets one screenful,
+exists to reject. That is now literal rather than nearly so: with the switch off the app
+is silent, because it deliberately keeps no haptic of its own to fall back on (see
+[Alerts](#alerts)). No app title or version on it: a sheet gets one screenful,
 and a splash header would spend it on nothing.
 
 The app title lives on About, and seven taps on it unlock the developer options — which
@@ -187,7 +189,8 @@ Four notes on what is deliberately *not* there:
   is what actually matters for calibration.
 
 `simulateStop()` is the only way to exercise the arrival chain — counter, Live Activity,
-haptic, Dynamic Island expansion — at a desk. Keep it working.
+haptic, Dynamic Island expansion, and the one-stop warning on the way — at a desk. Keep
+it working.
 
 **Reset All Data** puts the app back to how it ships: default settings, no recordings, an
 empty log, and the developer options locked again. Its feedback is the exit itself — the
@@ -199,16 +202,53 @@ is always a sheet from the bottom of the screen, with no relationship to what wa
 A `Menu` anchors correctly but renders UIKit menu rows, which cannot carry a filled
 destructive button.
 
-### Arrival alert
+### Alerts
 
-Reaching the destination fires two things: a `UINotificationFeedbackGenerator` haptic for
-the case where the passenger is looking at the app, and a Live Activity `update` carrying
-an `AlertConfiguration` for the case where they are not. The alert configuration is what
-makes iOS **expand the Dynamic Island** and play its own alert — there is no API for an
-app to expand it directly, so arrival goes through `update` with an alert rather than
-straight to `end`. That alert is a system-level one, which is why it fires with the
-screen off; the in-app haptic exists only because the Dynamic Island is invisible behind
-a full-screen app.
+**There are two, and the first one is the useful one.** One stop out, and again on
+arrival. By the time "you have arrived" fires the doors are already open; a passenger who
+has to stand up, gather a bag and cross a carriage needed to know a stop earlier.
+
+Both go through the same mechanism: a Live Activity `update` carrying an
+`AlertConfiguration`. That is what makes iOS **expand the Dynamic Island** and play its
+own alert — there is no API for an app to expand it directly, so neither alert goes
+straight to `end`. Arrival retires the activity afterwards; the one-stop warning leaves it
+running, because the ride is not over.
+
+`Trip` gains nothing for this. `stopsLeft == 1` is the whole condition, `TripSession`
+holds a `hasAnnouncedFinalApproach` flag so a detector flickering around the last stop
+cannot re-alert, and the widget derives `isFinalApproach` from the `stopsLeft` it already
+receives rather than being sent a second field that could disagree with the first.
+
+**A one-stop trip gets no warning.** Somebody riding a single stop already knows they are
+getting off at the next one. It falls out of the branch ordering anyway — such a trip
+arrives on its first count — but `totalStops > 1` is written into the condition, because
+correctness that depends on the order of `if` branches breaks the first time somebody
+reorders them.
+
+**The app never vibrates in place of an alert.** If the passenger switched the alert off
+in TrackSense, or Live Activities off in iOS, silence is the answer — substituting a
+haptic would be the app overruling a decision made about it. So arrival plays no in-app
+haptic at all: iOS vibrates for its own alert even while the app is frontmost, and that
+single long buzz *is* what arrival should feel like. An earlier revision added a
+`UINotificationFeedbackGenerator` pattern underneath it and produced "buzz, then two
+taps", which read as one confused event rather than one clear one.
+
+The one exception earns its place by carrying information the alert cannot. The system's
+vibration is **identical for both moments** — `AlertConfiguration` exposes `title`, `body`
+and `sound`, and nothing else — so the one-stop alert is followed half a second later by
+three sharp taps (`Thresholds.finalApproachTapsDelay`). An aftershock: the alert says
+something happened, the taps say which. A count of pulses is the only property that
+survives a pocket; weight alone does not, which a single `.medium` proved by being
+indistinguishable from arrival.
+
+**Every touch response in the app goes through `Haptics`**, including these. Not because
+the call sites are hard, but because they are scattered, and the day the deployment target
+reaches iOS 17 the whole set wants replacing with `.sensoryFeedback(_:trigger:)`. Two
+things learned there are worth keeping: a `UIFeedbackGenerator` built and fired in the
+same breath loses its first pulse to the Taptic Engine's wake-up — which is why the
+three-tap pattern was landing as two, and why the generators are retained and re-primed —
+and **nothing reports when a system haptic ends**, so the half second is hand-tuned rather
+than scheduled.
 
 **The state palette lives in `Shared/TripActivityAttributes.swift`**, not in either
 target. A passenger who glances at the Dynamic Island and then opens the app is checking
@@ -227,6 +267,14 @@ These are anticipated design problems, not bugs:
   because nothing else in the system knows where the train is
 - **Background sensing depends on location permission being granted.** Covered above. If
   it is declined the app is effectively foreground-only, and says so.
+- **The two alerts are indistinguishable with the phone away.** Both raise a Live Activity
+  alert and iOS vibrates identically for each; `AlertConfiguration` carries `title`, `body`
+  and `sound` and exposes no haptic at all. The three-tap aftershock that separates them
+  only reaches a passenger with the app frontmost, because `UIFeedbackGenerator` does
+  nothing otherwise and `CHHapticEngine` is stopped on resign-active. The one lever that
+  would work in the background is `AlertSound.named(_:)` — two bundled sound files — which
+  is not done, and which headphones would defeat anyway. Deliberately left as it is; the
+  Lock Screen wording is what actually distinguishes them.
 - **Battery cost is unmeasured.** 50 Hz device motion plus a background location session,
   held for an entire commute, is not free. Nothing has been profiled yet — measure it
   during step 5, alongside the threshold calibration.
@@ -310,7 +358,7 @@ TrackSense/
     │   ├── CSVExporter.swift          # Export recorded data
     │   ├── LiveActivityController.swift  # ActivityKit wrapper
     │   ├── BackgroundContinuation.swift  # Location-backed background execution
-    │   ├── ArrivalFeedback.swift      # In-app arrival haptic
+    │   ├── Haptics.swift              # Every touch response, in one place
     │   ├── EventLog.swift             # In-memory diagnostic log + text export
     │   ├── RecordingStore.swift       # Saved rides on disk: the calibration data
     │   ├── AppSettings.swift          # User preferences (alerts)
@@ -367,6 +415,9 @@ TrackSense/
   English, for an international developer audience.
   (Conversation with the developer remains in Traditional Chinese.)
 - Variable and function names stay in English (standard Swift practice)
+- **Feature branches are named `feature-<what it does>`**, kebab-case, in English.
+  `mvp-sensing-and-live-activity` predates the rule and is the exception, not the
+  pattern.
 - **The UI ships in English, Traditional Chinese, and Japanese.** English is the source
   language, so the key *is* the English text and needs no separate entry —
   `Text("Stops left")` works untouched. Every new user-facing string must land in a

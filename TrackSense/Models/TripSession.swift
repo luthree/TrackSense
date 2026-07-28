@@ -42,10 +42,13 @@ final class TripSession: ObservableObject {
 
     private let liveActivity = LiveActivityController()
     private let background = BackgroundContinuation()
-    private let feedback = ArrivalFeedback()
     private var cancellables = Set<AnyCancellable>()
     private var lastArrivalCount = 0
     private var isInBackground = false
+    /// Fires once per trip. Without it, a detector that flickers around the last stop
+    /// would re-alert every time it settled, which is the one moment the passenger is
+    /// already paying attention.
+    private var hasAnnouncedFinalApproach = false
 
     init() {
         recorder.$arrivalCount
@@ -82,10 +85,20 @@ final class TripSession: ObservableObject {
         let newTrip = Trip(destination: trimmed, totalStops: totalStops)
 
         lastArrivalCount = 0
+        hasAnnouncedFinalApproach = false
         // Raw samples exist to be calibrated against, which is a developer activity. With
         // the developer options locked there is nobody to export them to.
         recorder.start(retainingSamples: DeveloperSettings.shared.isUnlocked)
         guard recorder.isRecording else { return } // `recorder.issue` explains why
+
+        // After the guard, so a trip that could not start does not feel like one that
+        // did — the failure is a notice on the home screen, and a confirming tap would
+        // contradict it.
+        //
+        // Soft and single, against the two-pulse rebound that ends a trip. Weight alone
+        // did not separate them: `.medium` and `.rigid` were tried and read as the same
+        // tap.
+        Haptics.impact(.soft)
 
         trip = newTrip
         phase = .running
@@ -111,6 +124,10 @@ final class TripSession: ObservableObject {
     func endTrip() {
         guard phase == .running else { return }
         EventLog.shared.log(.trip, "Trip ended by hand")
+        // Here rather than in `finish(motion:)`: arriving goes through that too and has
+        // its own feedback. Ending by hand gets a single heavy knock, against the soft one
+        // that starts a trip.
+        Haptics.thud()
         finish(motion: recorder.state)
     }
 
@@ -145,6 +162,11 @@ final class TripSession: ObservableObject {
     private func countStops(_ count: Int, simulated: Bool = false) {
         guard count > 0, phase == .running, var trip else { return }
 
+        // Re-primed on every counted stop rather than once at the last one: a generator
+        // woken in the same breath as it fires loses its first pulse, and the pattern that
+        // needs three of them has no second chance.
+        Haptics.warmUp()
+
         trip.advance(by: count)
         self.trip = trip
         EventLog.shared.log(
@@ -154,10 +176,35 @@ final class TripSession: ObservableObject {
 
         if trip.hasArrived {
             finish(motion: .stopped, announcingArrival: true)
+        // `totalStops > 1` is redundant today — a one-stop trip arrives on its first
+        // count and never reaches here — but it is the actual intent and belongs in the
+        // condition rather than in the ordering of the branches above it. Somebody
+        // riding a single stop already knows they are getting off at the next one; being
+        // told so would be the app explaining their own decision back to them.
+        } else if trip.stopsLeft == 1, trip.totalStops > 1, !hasAnnouncedFinalApproach {
+            hasAnnouncedFinalApproach = true
+            EventLog.shared.log(.trip, "One stop left, alerting")
+
+            // Alert first, taps trailing it — an aftershock. The alert says something
+            // happened; the three taps say which of the two things it was, because iOS
+            // vibrates identically for this moment and for arrival and
+            // `AlertConfiguration` offers no way to vary that.
+            //
+            // Conditional on the alert actually firing. With the Live Activity absent —
+            // switched off in TrackSense, or off in iOS — the taps would stop being a
+            // distinguishing mark and become a substitute for an alert the passenger
+            // chose not to have.
+            //
+            // Foreground only, unavoidably: `UIFeedbackGenerator` does nothing while the
+            // app is not frontmost. With the phone in a pocket, which is the usage model,
+            // only the alert itself arrives.
+            liveActivity.announceFinalApproach(trip: trip, motion: recorder.state)
+            if liveActivity.isActive {
+                DispatchQueue.main.asyncAfter(deadline: .now() + Thresholds.finalApproachTapsDelay) {
+                    Haptics.ticks()
+                }
+            }
         } else {
-            // One stop out is the last chance to warm up the Taptic Engine before the
-            // alert has to fire on time.
-            if trip.stopsLeft == 1 { feedback.prepare() }
             liveActivity.update(trip: trip, motion: recorder.state, staleDate: staleDate)
         }
     }
@@ -185,12 +232,12 @@ final class TripSession: ObservableObject {
 
         if announcingArrival, let trip {
             EventLog.shared.log(.trip, "Arrived, alerting")
-            // Two halves of one alert. The Live Activity's is the one that matters — it
-            // fires with the screen off — but the Dynamic Island is not visible over a
-            // full-screen app, so the in-app haptic covers that case. Both are already
-            // gated on the same setting: with it off there is no activity to alert
-            // through, and `ArrivalFeedback` checks it too.
-            feedback.arrived()
+            // No in-app haptic here. iOS vibrates for the Live Activity alert even while
+            // the app is frontmost, and that single long buzz is what arrival should feel
+            // like; an added pattern turned it into "buzz, then two taps", which read as
+            // one confused event. If the alert does not fire at all, that is because it
+            // was switched off — in TrackSense or in iOS — and standing in for it would be
+            // the app overruling that.
             liveActivity.announceArrival(trip: trip)
         } else {
             liveActivity.end(trip: trip, motion: motion)

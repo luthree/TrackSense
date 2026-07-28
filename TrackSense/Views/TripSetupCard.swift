@@ -160,6 +160,7 @@ struct TripSetupCard: View {
             // Set before the animated change, so the transition already knows which way
             // the digits should roll.
             countsDown = delta < 0
+            Haptics.selection()
             withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) {
                 totalStops = min(Trip.stopRange.upperBound, max(Trip.stopRange.lowerBound, totalStops + delta))
             }

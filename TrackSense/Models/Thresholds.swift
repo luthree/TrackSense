@@ -69,6 +69,24 @@ enum Thresholds {
     /// Long enough to be noticed, read, and acted on while standing up to leave.
     static let arrivalLingerDuration: TimeInterval = 60
 
+    /// How long after the "one stop left" alert its three taps follow.
+    ///
+    /// iOS vibrates for its own alert, and that vibration is identical for this moment and
+    /// for arrival — `AlertConfiguration` exposes `sound` and nothing else — so the taps
+    /// are the only thing telling the two apart, and they have to be felt as three rather
+    /// than smeared into the buzz.
+    ///
+    /// Tuned by hand, because **nothing reports when a system haptic ends**: ActivityKit
+    /// has no completion for the alert, and Core Haptics only observes players this app
+    /// owns.
+    ///
+    /// Half a second reads as an aftershock — close enough to belong to the alert, late
+    /// enough to be counted. It felt like two taps at this delay once, but that was the
+    /// generator being built cold and losing its first pulse, not the buzz swallowing it;
+    /// with `Haptics` holding a prepared generator the same delay lands all three. 1.2 s
+    /// was tried after that and reads as a second, unrelated event.
+    static let finalApproachTapsDelay: TimeInterval = 0.5
+
     // MARK: - Display
 
     /// Chart refresh rate, in Hz. Deliberately far below `sampleRate`: republishing 50

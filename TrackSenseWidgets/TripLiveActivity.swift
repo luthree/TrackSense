@@ -108,6 +108,10 @@ private struct LockScreenView: View {
                 if state.hasArrived {
                     Text("Arrived")
                         .font(.headline)
+                } else if state.isFinalApproach {
+                    Text("Stop left")
+                        .font(.headline)
+                        .foregroundStyle(.secondary)
                 } else {
                     Text("Stops left")
                         .font(.headline)
@@ -204,6 +208,11 @@ private struct StatusLabel: View {
             Text("Not updating")
         } else if state.hasArrived {
             Text("Arrived")
+        } else if state.isFinalApproach {
+            // Outranks the motion state. Whether the carriage is rolling or standing is
+            // ordinary progress information; that the next stop is the passenger's is the
+            // one thing worth the space, and it is the reason the island expanded.
+            Text("Get off at the next stop")
         } else {
             switch state.motion {
             case .moving: Text("Moving")
@@ -217,6 +226,15 @@ private struct StatusLabel: View {
 // MARK: - Presentation helpers
 
 private extension TripActivityAttributes.ContentState {
+    /// The next stop is the passenger's.
+    ///
+    /// Derived rather than carried in `ContentState`: the app already sends `stopsLeft`,
+    /// and a second field saying the same thing is a second field that can disagree with
+    /// it. It is also true a moment earlier than the app's alert — a one-stop trip is in
+    /// final approach from the outset, and the widget saying so is correct even though
+    /// the app deliberately does not alert for it.
+    var isFinalApproach: Bool { !hasArrived && stopsLeft == 1 }
+
     var symbolName: String {
         if hasArrived { return "flag.checkered" }
         switch motion {
