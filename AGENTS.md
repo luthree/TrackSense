@@ -382,7 +382,7 @@ TrackSense/
 ├── NOTICE                             # Attribution propagated by Apache-2.0 §4(d)
 ├── README.md                          # Public-facing description
 ├── AGENTS.md                          # This file
-├── Codex.local.md                    # Developer profile, not version controlled
+├── CLAUDE.local.md                    # Developer profile + signing, not version controlled
 ├── TrackSense.xcodeproj/              # Hand-written pbxproj, objectVersion 77
 │   └── xcshareddata/xcschemes/        # Shared scheme, buildable from the CLI
 ├── Config/
@@ -436,6 +436,8 @@ TrackSense/
 
 - Two targets: `TrackSense` (app, `com.tracksense.TrackSense`) and `TrackSenseWidgets`
   (app extension, `com.tracksense.TrackSense.TrackSenseWidgets`, embedded in PlugIns).
+- Current project version: `0.1.0 (1)`. App and widget, Debug and Release, must remain
+  synchronized; see [Git workflow](#git-workflow) for the versioning rules.
 - Deployment target iOS 16.2, device family iPhone + iPad.
 - `GENERATE_INFOPLIST_FILE = YES` on both, each merged with a small hand-written plist in
   `Config/`. Prefer an `INFOPLIST_KEY_*` build setting for new keys — but **that
@@ -467,6 +469,9 @@ TrackSense/
   Xcode's own Signing & Capabilities tab writes the value into the project — if you use
   it, don't commit that line. On a free Apple ID the installed build expires after seven
   days and has to be reinstalled, which matters for a calibration run spread over weeks.
+  The repository owner's local Team ID and the complete device build/install procedure
+  live only in [`CLAUDE.local.md`](CLAUDE.local.md), which is ignored by Git. Never copy
+  those local identifiers into a tracked file.
 - `Shared/TripActivityAttributes.swift` is a plain file reference with a build file in
   each target's Sources phase, not a synchronized group. New files added there must be
   wired into both targets by hand — everything under `TrackSense/` and
@@ -515,8 +520,30 @@ TrackSense/
   push, push directly to `main`, run `git reset --hard`, or delete a remote branch. If a
   merge conflict occurs, list the conflicting files and explain the alternatives; do not
   choose a resolution without the user's direction.
-- **Use Semantic Versioning for releases** (`MAJOR.MINOR.PATCH`). Create annotated tags
-  and push release tags only when explicitly requested.
+- **Use Semantic Versioning for the user-visible version**
+  (`MARKETING_VERSION` / `CFBundleShortVersionString`):
+  - `MAJOR.MINOR.PATCH`, with all three numeric components present.
+  - `0.x.y` means initial development; `1.0.0` is the first validated public release.
+  - Increment `MINOR` for a new feature or development milestone and reset `PATCH` to
+    zero.
+  - Increment `PATCH` for fixes that do not introduce a new feature.
+  - Increment `MAJOR` for a major product or compatibility break.
+  - Do not change the version merely because a feature branch was opened. Set it when a
+    milestone is ready to merge, test externally, or release.
+- **Use the build number as a monotonically increasing package counter**
+  (`CURRENT_PROJECT_VERSION` / `CFBundleVersion`):
+  - Keep it as one integer and increment it for each TestFlight/App Store upload or
+    other installation package that needs to remain distinguishable.
+  - Ordinary local Run and Build operations do not increment it.
+  - Do not reset it when the marketing version changes.
+  - Keep the app and widget extension on exactly the same marketing version and build
+    number, in both Debug and Release.
+- Version examples for the current roadmap are `0.1.0` for the MVP, `0.2.0` for the
+  calibration evaluator, `0.3.0` for gravity/rotation recording, `0.4.0` for event-model
+  shadow mode, and `1.0.0` only after cross-ride validation supports a public release.
+- Create annotated Git tags matching the marketing version (`v0.1.0`, `v0.2.0`, …) only
+  for milestones, and push release tags only when explicitly requested. Build numbers
+  do not normally receive Git tags.
 - **The UI ships in English, Traditional Chinese, and Japanese.** English is the source
   language, so the key *is* the English text and needs no separate entry —
   `Text("Stops left")` works untouched. Every new user-facing string must land in a
@@ -719,7 +746,14 @@ validate the event model.
   passenger until untouched cross-ride validation demonstrates better precision, recall,
   false-arrival rate and delay than this baseline.
 
-## Developer profile
+## Local developer profile and signing
 
-See `Codex.local.md` — a local file, excluded by the `*.local.md` rule in
-`.gitignore` and not version controlled.
+See [`CLAUDE.local.md`](CLAUDE.local.md) — a local file containing the developer profile
+and machine-specific signing/install procedure. It is excluded by the `*.local.md` rule
+in `.gitignore` and must never be version controlled.
+
+**Codex must read `CLAUDE.local.md` at the start of every local task when the file
+exists.** Codex has no built-in `Codex.local.md` discovery convention: it automatically
+loads the repository's `AGENTS.md`, and this explicit instruction is what brings the
+ignored local file into the task. Keep one local source of truth instead of copying
+sensitive signing details into multiple files.
