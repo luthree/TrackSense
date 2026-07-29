@@ -10,7 +10,7 @@ import SwiftUI
 
 /// The sensing side of the home screen: what the state machine currently thinks, the live
 /// waveform, and the raw numbers that make the classification auditable while thresholds
-/// are still guesses.
+/// remain provisional.
 ///
 /// Observes `MotionRecorder` here rather than in `HomeView` so that the ~12.5 Hz republish
 /// only invalidates this subtree.
@@ -22,7 +22,7 @@ struct MotionPanel: View {
             header
             WaveformChart(points: recorder.displayPoints, state: recorder.state)
             readouts
-            Text("Thresholds are uncalibrated")
+            Text("Thresholds are provisional")
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
         }

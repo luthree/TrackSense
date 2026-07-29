@@ -84,7 +84,7 @@ extension EventLog {
         lines.append("app: \(Self.appVersion)")
         lines.append("device: \(UIDevice.current.model), iOS \(UIDevice.current.systemVersion)")
         lines.append("")
-        lines.append("thresholds (UNCALIBRATED)")
+        lines.append("thresholds (PROVISIONAL, 4 RIDES)")
         lines.append("  sampleRate            \(Thresholds.sampleRate) Hz")
         lines.append("  varianceWindow        \(Thresholds.varianceWindow) s (\(Thresholds.varianceWindowSize) samples)")
         lines.append("  movingVariance        \(Thresholds.movingVariance)")

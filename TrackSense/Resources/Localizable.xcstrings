@@ -54,7 +54,7 @@
       }
     },
     "Accuracy": {
-      "comment": "About screen section heading for the uncalibrated-thresholds warning.",
+      "comment": "About screen section heading for the provisional-thresholds warning.",
       "localizations": {
         "ja": {
           "stringUnit": {
@@ -1177,19 +1177,19 @@
         }
       }
     },
-    "Thresholds are uncalibrated": {
-      "comment": "Standing disclaimer under the readouts until real ride data exists.",
+    "Thresholds are provisional": {
+      "comment": "Standing disclaimer under the readouts while calibration remains incomplete.",
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "しきい値は未校正"
+            "value": "しきい値は暫定値"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "門檻值尚未校準"
+            "value": "門檻值為暫定值"
           }
         }
       }
@@ -1300,19 +1300,19 @@
         }
       }
     },
-    "Uncalibrated — never measured against a real ride.": {
-      "comment": "Warning above the read-only threshold list.",
+    "Provisional — fitted to four rides; not validated for release.": {
+      "comment": "Warning below the read-only threshold list.",
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "未校正 —— 実際の乗車で測定したことはありません。"
+            "value": "暫定値 — 4 回の乗車データで調整済み、リリース検証は未完了です。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "尚未校準 —— 從未用真實乘車資料量測過。"
+            "value": "暫定值 —— 依四次乘車資料調整，尚未完成發布驗證。"
           }
         }
       }

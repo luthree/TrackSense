@@ -11,10 +11,11 @@ import Foundation
 /// Every magic number the sensing pipeline uses, in one place, so they can later be
 /// exposed as a settings screen.
 ///
-/// - Important: **The classification thresholds below are uncalibrated.** They are
-///   order-of-magnitude guesses, not measurements — nothing here has been checked
-///   against a recorded ride. Anything that depends on them is provisional until real
-///   CSV data exists (see CLAUDE.md § Current work, step 5).
+/// - Important: **The classification parameters below are provisional.** They are the
+///   strongest fit-all candidate from four recorded rides, not release-ready values.
+///   Leave-one-ride-out validation still produced too many missed and false arrivals, so
+///   they exist to improve the next field recordings, not to claim detection accuracy
+///   (see CLAUDE.md § Current work, step 5).
 enum Thresholds {
 
     // MARK: - Sensing
@@ -30,25 +31,25 @@ enum Thresholds {
     /// The same window expressed in samples (~50).
     static var varianceWindowSize: Int { Int((sampleRate * varianceWindow).rounded()) }
 
-    // MARK: - Classification (UNCALIBRATED)
+    // MARK: - Classification (PROVISIONAL: 4 RIDES)
 
     /// Variance of |userAcceleration| (g²) at or above which the carriage reads as moving.
-    static let movingVariance: Double = 0.0020
+    static let movingVariance: Double = 0.00030
 
     /// Variance at or below which it reads as stopped.
     ///
     /// Deliberately lower than `movingVariance`: the gap between the two is hysteresis.
     /// Inside the gap the state is held, so a signal sitting on the boundary cannot flip
     /// the state machine 50 times a second.
-    static let stoppedVariance: Double = 0.0008
+    static let stoppedVariance: Double = 0.00018
 
     /// How long a candidate state has to hold before the state machine accepts it.
     ///
     /// This is debouncing, not dwell-time filtering — it rejects momentary spikes, and
     /// makes no attempt to tell a station from a signal stop. That distinction waits for
     /// real data (CLAUDE.md § Current work, step 3).
-    static let minimumMovingDuration: TimeInterval = 2.0
-    static let minimumStoppedDuration: TimeInterval = 3.0
+    static let minimumMovingDuration: TimeInterval = 5.0
+    static let minimumStoppedDuration: TimeInterval = 2.0
 
     // MARK: - Continuity
 

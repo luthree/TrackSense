@@ -14,11 +14,16 @@ xcuserdata/
 .build/
 .swiftpm/
 
+## Python calibration tools
+__pycache__/
+*.py[cod]
+
 ## macOS
 .DS_Store
 
 ## Local-only files, never version controlled
 *.local.md
+CalibrationData/*.csv
 
 ## Icon design scratch: the source .psd, plus reference SVGs downloaded while drawing.
 ## Deliberately not shipped — the only third-party material that actually reaches the

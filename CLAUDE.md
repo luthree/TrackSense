@@ -3,12 +3,15 @@
 > iOS app: detecting subway arrivals from accelerometer motion — no network, no GPS,
 > no dependency on any specific transit system's location data.
 
-**Current status: the MVP is implemented and completely uncalibrated.**
+**Current status: the MVP is implemented and its threshold detector is now the baseline.**
 The whole pipeline runs — 50 Hz sensing, sliding-window state machine, live waveform,
-stop counting, Live Activity / Dynamic Island, CSV export. Every threshold in it is a
-guess that has never met a real train. It builds, signs and runs on a device; the one
-piece of MVP work left is [step 5](#5-on-device-recording-and-calibration--not-done) —
-record real rides and tune the thresholds against them.
+stop counting, Live Activity / Dynamic Island, CSV export. Four rides were enough to
+show that one fixed variance pair does not generalize across trains, so the current
+fit-all parameters remain only a temporary field-testing baseline. The chosen production
+direction is an on-device temporal deep-learning event model that recognizes departure,
+braking and full-stop events, with a state machine preserving the train state between events. See
+[step 5](#5-on-device-recording-and-calibration--not-done) for the data work that must
+precede it.
 
 ---
 
@@ -71,16 +74,22 @@ consumer app.
 
 - `CMMotionManager.deviceMotion`, using `userAcceleration` (gravity already removed)
 - Sample rate: 50 Hz, delivered on a dedicated serial queue
+- The current CSV records `userAcceleration`. The next recording schema must also retain
+  `gravity_x/y/z` in g and `rotation_rate_x/y/z` in rad/s. Gravity provides a
+  phone-orientation reference: project user acceleration onto the normalized gravity
+  vector for signed vertical acceleration, then use the residual magnitude as horizontal
+  acceleration. Rotation rate and its magnitude expose phone pickup, turning and
+  button-press motion that can otherwise resemble train motion.
 
-### Signal processing and state classification
+### Baseline signal processing and state classification
 
 - Feature: magnitude of the acceleration vector, `sqrt(x² + y² + z²)`
 - Variance computed over a sliding window (~1 second / 50 samples)
-- **Two thresholds, not one.** Above `movingVariance` reads as moving, below
-  `stoppedVariance` reads as stopped, and the band between them holds whatever state was
-  already in force. Without that hysteresis a signal sitting on a single boundary flips
-  the state 50 times a second.
-- **A candidate state must hold before it is accepted** — 2 s for moving, 3 s for
+- **Two thresholds, not one.** At or above `movingVariance = 0.00030 g²` reads as moving,
+  at or below `stoppedVariance = 0.00018 g²` reads as stopped, and the band between them
+  holds whatever state was already in force. Without that hysteresis a signal sitting on
+  a single boundary flips the state 50 times a second. These values are provisional.
+- **A candidate state must hold before it is accepted** — 5 s for moving, 2 s for
   stopped. This is debouncing against momentary spikes. It is *not* dwell-time filtering:
   no attempt is made to tell a station from a signal stop.
 - A gap between samples longer than 0.5 s means CoreMotion stopped delivering — in
@@ -91,16 +100,48 @@ consumer app.
 - A "moving → stopped" transition marks one arrival event. A transition out of the
   initial "unknown" state does not.
 
-Machine learning is deliberately excluded for now. First establish how far pure signal
-processing can get, so there's a baseline against which a model's added value can
-actually be measured.
+This fixed-threshold detector stays in the project as a measurable baseline and as a
+temporary in-app detector while data collection continues. Do not present threshold
+tuning as a route to one universal variance pair: a train can sway heavily while
+cruising, or accelerate and brake smoothly enough to cross no reliable global boundary.
+
+### Target event-model architecture
+
+The production direction is **event recognition plus persistent state**, not independent
+moving/stopped classification on every window:
+
+1. Retain the baseline detector unchanged enough to compare old and new results.
+2. Expand device recordings with gravity and rotation rate, then derive
+   orientation-resistant vertical/horizontal acceleration and phone-motion features.
+3. Collect ground-truth events across different rolling stock, lines, track conditions,
+   phone placements and passenger interactions.
+4. Train an on-device temporal deep-learning model to recognize `departure`, `braking`,
+   `fullStop` or `none` from sequences rather than isolated samples. Extend the ground
+   truth beyond the current `depart` / `stop` buttons with reviewable braking labels.
+   The exact architecture is chosen only after the dataset exists; candidates may
+   include a compact 1D CNN or TCN.
+5. Let a deterministic state machine accept legal event transitions and preserve
+   `moving` / `stopped` between events. Model output proposes an event; it does not reset
+   the state by reclassifying every second. `departure` moves stopped → moving,
+   `braking` keeps the train moving but opens a stop candidate, and `fullStop` confirms
+   moving → stopped and emits the arrival. Events invalid for the current state are
+   ignored.
+6. Run the model in shadow mode first: record its event scores and proposed transitions
+   beside the baseline without changing the passenger's stop count or alerts.
+7. Promote it only after untouched cross-ride validation improves event precision,
+   recall, false arrivals per hour and detection delay. Results must also be broken down
+   by ride and phone placement so one easy train cannot hide a failure on another.
+
+The model must remain fully on-device and independent of GPS, network access and any
+transit system's location database.
 
 ### Counting stops
 
 There is still no station data structure. The passenger enters how many stops they are
 riding before boarding, and arrival events count it down. That is the whole of it — no
 line, no station list, no timetable. It exists because "how many stops left" needs a
-denominator, and it is not a substitute for [roadmap item 3](#roadmap).
+denominator, and it is not a substitute for the
+[station-mapping roadmap item](#roadmap).
 
 ### Background execution
 
@@ -309,9 +350,14 @@ These are anticipated design problems, not bugs:
   - Home and About are both card-shaped, so they should reach the same answer.
 - **No station mapping**: there is no station data structure yet; this depends on a
   "select route + direction + origin/destination before boarding" flow
-- **Uncalibrated thresholds**: these must be tuned against real ride data;
-  theoretical values are not trustworthy. A synthetic smoke test already suggests
-  `movingVariance` may be set too high — see step 5.
+- **Provisional threshold baseline**: the current fit-all candidate improves the four
+  recorded rides but does not generalize reliably in leave-one-ride-out validation. It
+  is temporary field instrumentation, not the intended production classifier — see
+  step 5.
+- **Event model not implemented**: gravity and rotation rate are not in the recording
+  schema yet, the training dataset is too small, and shadow-mode inference does not
+  exist. The target architecture above is a committed direction, not a claim about the
+  current build.
 
 ## Prior art (known comparable solutions — avoid duplicating work)
 
@@ -336,7 +382,7 @@ TrackSense/
 ├── NOTICE                             # Attribution propagated by Apache-2.0 §4(d)
 ├── README.md                          # Public-facing description
 ├── CLAUDE.md                          # This file
-├── CLAUDE.local.md                    # Developer profile, not version controlled
+├── CLAUDE.local.md                    # Developer profile + signing, not version controlled
 ├── TrackSense.xcodeproj/              # Hand-written pbxproj, objectVersion 77
 │   └── xcshareddata/xcschemes/        # Shared scheme, buildable from the CLI
 ├── Config/
@@ -356,7 +402,7 @@ TrackSense/
     │   ├── MotionSample.swift         # Sample, classified sample, display point
     │   ├── MotionRecorder.swift       # CMMotionManager wrapper, 50 Hz, two output paths
     │   ├── StateDetector.swift        # Sliding-window variance state machine, MotionState
-    │   ├── Thresholds.swift           # Every magic number, all marked uncalibrated
+    │   ├── Thresholds.swift           # Every magic number, provisional calibration
     │   ├── Trip.swift                 # Stop counting
     │   └── TripSession.swift          # Sensing ↔ trip ↔ Live Activity ↔ lifecycle
     ├── Views/
@@ -390,6 +436,8 @@ TrackSense/
 
 - Two targets: `TrackSense` (app, `com.tracksense.TrackSense`) and `TrackSenseWidgets`
   (app extension, `com.tracksense.TrackSense.TrackSenseWidgets`, embedded in PlugIns).
+- Current project version: `0.1.0 (1)`. App and widget, Debug and Release, must remain
+  synchronized; see [Git workflow](#git-workflow) for the versioning rules.
 - Deployment target iOS 16.2, device family iPhone + iPad.
 - `GENERATE_INFOPLIST_FILE = YES` on both, each merged with a small hand-written plist in
   `Config/`. Prefer an `INFOPLIST_KEY_*` build setting for new keys — but **that
@@ -421,6 +469,9 @@ TrackSense/
   Xcode's own Signing & Capabilities tab writes the value into the project — if you use
   it, don't commit that line. On a free Apple ID the installed build expires after seven
   days and has to be reinstalled, which matters for a calibration run spread over weeks.
+  The repository owner's local Team ID and the complete device build/install procedure
+  live only in [`CLAUDE.local.md`](CLAUDE.local.md), which is ignored by Git. Never copy
+  those local identifiers into a tracked file.
 - `Shared/TripActivityAttributes.swift` is a plain file reference with a build file in
   each target's Sources phase, not a synchronized group. New files added there must be
   wired into both targets by hand — everything under `TrackSense/` and
@@ -433,9 +484,66 @@ TrackSense/
   English, for an international developer audience.
   (Conversation with the developer remains in Traditional Chinese.)
 - Variable and function names stay in English (standard Swift practice)
-- **Feature branches are named `feature-<what it does>`**, kebab-case, in English.
-  `mvp-sensing-and-live-activity` predates the rule and is the exception, not the
-  pattern.
+
+### Git workflow
+
+- **Keep `main` stable and runnable.** Never develop or commit directly on `main`.
+  Create a dedicated branch for every feature, fix, adjustment, or maintenance task,
+  then immediately push it and set its upstream; do not wait until development ends.
+- **Use lowercase, kebab-case branch names** with one of these prefixes:
+
+  | Prefix | Use |
+  | --- | --- |
+  | `feature/<name>` | New functionality |
+  | `fix/<name>` | Non-urgent bug fix |
+  | `hotfix/<name>` | Urgent production fix |
+  | `chore/<name>` | Maintenance, dependencies, configuration, or documentation |
+  | `refactor/<name>` | Refactoring with no external behaviour change |
+
+- **Git commits require explicit instruction.** Do not create commits unless explicitly
+  requested. When creating one, use the repository owner's existing Git author identity;
+  do not add AI attribution, `Co-Authored-By` trailers, session URLs, or references to
+  Claude, Codex, OpenAI, or Anthropic in the commit message.
+- **Use Conventional Commits:** `<type>(<scope>): <short description>`, with an optional
+  body. Valid types are `feat`, `fix`, `docs`, `style`, `refactor`, `test`, and `chore`.
+  Keep each commit to one concern; write short, imperative descriptions; never use vague
+  messages such as `update`, `修改`, or `wip` (except for a local temporary commit).
+- **Merge through a pull request:** push the working branch, open a PR into `main`, wait
+  for review and CI, then merge on GitHub. Never merge locally into `main` before pushing
+  it. Prefer squash merging to keep `main` history clean. Merge work once it is working
+  and safe for `main`; divide larger work into small, reviewable PRs. Delete a merged
+  branch both locally and remotely immediately after merging.
+- **Synchronize deliberately.** Before starting work, pull the latest `main`. For a
+  long-lived branch, regularly rebase onto or merge from `main` to keep conflicts small.
+- **Require explicit user approval before** merging, rebasing, or force-pushing, and
+  explain the expected effect first. Also do not, without explicit instruction, force
+  push, push directly to `main`, run `git reset --hard`, or delete a remote branch. If a
+  merge conflict occurs, list the conflicting files and explain the alternatives; do not
+  choose a resolution without the user's direction.
+- **Use Semantic Versioning for the user-visible version**
+  (`MARKETING_VERSION` / `CFBundleShortVersionString`):
+  - `MAJOR.MINOR.PATCH`, with all three numeric components present.
+  - `0.x.y` means initial development; `1.0.0` is the first validated public release.
+  - Increment `MINOR` for a new feature or development milestone and reset `PATCH` to
+    zero.
+  - Increment `PATCH` for fixes that do not introduce a new feature.
+  - Increment `MAJOR` for a major product or compatibility break.
+  - Do not change the version merely because a feature branch was opened. Set it when a
+    milestone is ready to merge, test externally, or release.
+- **Use the build number as a monotonically increasing package counter**
+  (`CURRENT_PROJECT_VERSION` / `CFBundleVersion`):
+  - Keep it as one integer and increment it for each TestFlight/App Store upload or
+    other installation package that needs to remain distinguishable.
+  - Ordinary local Run and Build operations do not increment it.
+  - Do not reset it when the marketing version changes.
+  - Keep the app and widget extension on exactly the same marketing version and build
+    number, in both Debug and Release.
+- Version examples for the current roadmap are `0.1.0` for the MVP, `0.2.0` for the
+  calibration evaluator, `0.3.0` for gravity/rotation recording, `0.4.0` for event-model
+  shadow mode, and `1.0.0` only after cross-ride validation supports a public release.
+- Create annotated Git tags matching the marketing version (`v0.1.0`, `v0.2.0`, …) only
+  for milestones, and push release tags only when explicitly requested. Build numbers
+  do not normally receive Git tags.
 - **The UI ships in English, Traditional Chinese, and Japanese.** English is the source
   language, so the key *is* the English text and needs no separate entry —
   `Text("Stops left")` works untouched. Every new user-facing string must land in a
@@ -520,20 +628,28 @@ thing to keep honest: it is what the next reader trusts first.
 
 ## Roadmap
 
-1. **MVP**: accelerometer-only state machine + CSV export — *built, not yet calibrated*
-2. **Collect real ride data; validate and tune thresholds** ← *currently here*
-3. Design the station data structure to replace the passenger-supplied stop count: let
+1. **MVP**: accelerometer-only threshold state machine + CSV export — **done; retained as
+   the comparison baseline**
+2. **Expand sensing and CSV recording with gravity and rotation rate** ← *currently here*
+3. Collect a diverse, ground-truth event dataset across trains, lines, phone placements
+   and passenger interactions
+4. Train an on-device temporal deep-learning model for departure, braking and full-stop
+   events
+5. Integrate model output with a deterministic state machine that preserves
+   `moving` / `stopped`
+6. Run the event model in shadow mode and validate event precision, recall, false
+   arrivals per hour and delay on untouched rides
+7. Design the station data structure to replace the passenger-supplied stop count: let
    the user pick route / direction / destination (GTFS format under consideration)
-4. ~~App icon and accent colour~~ — **done.** The icon is a derivative of Material
+8. ~~App icon and accent colour~~ — **done.** The icon is a derivative of Material
    Symbols' `tram` under Apache-2.0, *not* original artwork and *not* an SF Symbol, which
    Apple licenses out of this use (see [Conventions](#conventions)). The attribution
    Apache-2.0 requires lives in `NOTICE`. Accent is a single `#F7A8B8` in both appearances
-5. Adaptive layout for iPad and for landscape on both devices — see
+9. Adaptive layout for iPad and for landscape on both devices — see
    [Known limitations](#known-limitations-and-open-problems) for what it has to satisfy
-6. Measure and reduce battery cost over a full commute
-7. Layer in gyroscope data if needed, to resolve direction on branching lines
-8. Evaluate dwell-time filtering to reject unscheduled stops
-9. Open-source release: sample dataset and development notes
+10. Measure and reduce battery cost over a full commute
+11. Evaluate dwell-time filtering to reject unscheduled stops
+12. Open-source release: sample dataset and development notes
    (README, LICENSE and NOTICE are done)
 
 ## Current work: calibration
@@ -575,7 +691,7 @@ why things are the way they are. The algorithm itself is not restated here — s
 - Ring buffer plus running sums, so variance is O(1) per sample. The sums are recomputed
   exactly once per wrap, which kills the rounding drift the add/subtract cycle would
   otherwise accumulate over a long recording.
-- Thresholds are hard-coded in `Thresholds.swift` and **marked uncalibrated**
+- Thresholds are hard-coded in `Thresholds.swift` and **marked provisional**
 - Dwell-time filtering (rejecting unscheduled stops) is still deliberately skipped —
   wait until real data shows a distinguishable difference
 
@@ -586,8 +702,8 @@ why things are the way they are. The algorithm itself is not restated here — s
   produced, so a classification can be audited against its own input
 - **`mark` is the ground truth**, and it is what makes the rest of the file scorable.
   Empty on almost every row; `depart` or `stop` on the single sample a button press landed
-  on. `state` is what uncalibrated thresholds guessed, `mark` is what a person watching out
-  of the window saw, and **a row where the two disagree is the thing step 5 is looking
+  on. `state` is what the provisional detector inferred, `mark` is what a person watching
+  out of the window saw, and **a row where they disagree is the thing step 5 is looking
   for.**
 - `ShareLink` with a `FileRepresentation`. `DataRepresentation.suggestedFileName` would be
   the tidier fit but is iOS 17+, and the filename matters: exports get compared against
@@ -600,21 +716,44 @@ why things are the way they are. The algorithm itself is not restated here — s
 
 ### 5. On-device recording and calibration — NOT DONE
 
-This is the outstanding work. Everything above is unverified against reality until it is.
+This is the outstanding work. It has started, but four rides are not enough to train or
+validate the event model.
 
 - The simulator is entirely useless here
 - **Press the ground truth buttons on the home screen as the train actually starts and
   stops.** That is what the `mark` column is, and it replaces writing arrival times down
   by hand — a note on paper still has to be aligned against the recording afterwards,
   whereas a mark is already on the right row.
-- **First thing to check:** a synthetic smoke test put the variance of a 0.12 g uniform
-  vibration at roughly 0.0011, below the current `movingVariance` of 0.0020. Real
-  carriage vibration may well sit in that range, which would mean the threshold is too
-  high and moving is never detected. Confirm or refute against real data before
-  touching it.
-- Feed the real CSV back into tuning the step 3 thresholds
+- Four recordings now provide 54.7 minutes, 41 departures and 40 stops. The calibration
+  tool replays the exact state machine and selects parameters with whole-ride
+  leave-one-out validation.
+- The current fit-all candidate reached 80.6% precision and 62.5% recall descriptively,
+  but leave-one-ride-out validation fell to 63.6% precision and 52.5% recall, with 13.17
+  false arrivals per hour. That is not release-ready.
+- The developer chose to put that candidate in the app as a temporary field-testing
+  baseline. Do not describe it as validated accuracy or promote it to passenger settings.
+- The four-ride result closes the architectural question: do not keep searching for one
+  variance pair intended to cover every train. Keep the detector as the baseline.
+- Next, record `gravity_x/y/z` and `rotation_rate_x/y/z` beside user acceleration. Use the
+  gravity vector to derive vertical and horizontal acceleration, and rotation rate to
+  identify phone pickup, turning and ground-truth-button motion.
+- Collect varied rides with event marks and phone-placement metadata before selecting
+  the temporal model architecture or training split. The labeling workflow must add
+  reviewable braking labels; the current buttons provide only departure and full stop.
+- Train a temporal deep-learning model for departure, braking and full-stop event
+  recognition; let the state machine retain the current train state between accepted events.
+- Integrate inference in shadow mode first. It must not decrement stops or alert the
+  passenger until untouched cross-ride validation demonstrates better precision, recall,
+  false-arrival rate and delay than this baseline.
 
-## Developer profile
+## Local developer profile and signing
 
-See `CLAUDE.local.md` — a local file, excluded by the `*.local.md` rule in
-`.gitignore` and not version controlled.
+See [`CLAUDE.local.md`](CLAUDE.local.md) — a local file containing the developer profile
+and machine-specific signing/install procedure. It is excluded by the `*.local.md` rule
+in `.gitignore` and must never be version controlled.
+
+**Codex must read `CLAUDE.local.md` at the start of every local task when the file
+exists.** Codex has no built-in `Codex.local.md` discovery convention: it automatically
+loads the repository's `AGENTS.md`, and this explicit instruction is what brings the
+ignored local file into the task. Keep one local source of truth instead of copying
+sensitive signing details into multiple files.

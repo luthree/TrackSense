@@ -99,7 +99,7 @@ struct HomeView: View {
 }
 
 /// Two buttons that write "the train started" and "the train stopped" into the recording,
-/// so the detector's guesses can be scored against what a person saw out of the window.
+/// so the provisional detector can be scored against what a person saw out of the window.
 ///
 /// **Only present with the developer options unlocked, and only while a recording is
 /// actually retaining samples.** With them locked this is not a hidden or a disabled

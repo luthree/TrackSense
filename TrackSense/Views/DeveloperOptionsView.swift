@@ -78,8 +78,8 @@ struct DeveloperOptionsView: View {
             Section {
                 // Identifiers, not prose: these name symbols in `Thresholds.swift`, so
                 // translating them would break the connection to the code.
-                reading("movingVariance", Thresholds.movingVariance, format: "%.4f")
-                reading("stoppedVariance", Thresholds.stoppedVariance, format: "%.4f")
+                reading("movingVariance", Thresholds.movingVariance, format: "%.5f")
+                reading("stoppedVariance", Thresholds.stoppedVariance, format: "%.5f")
                 reading("minimumMovingDuration", Thresholds.minimumMovingDuration, format: "%.1f s")
                 reading("minimumStoppedDuration", Thresholds.minimumStoppedDuration, format: "%.1f s")
                 reading("varianceWindow", Thresholds.varianceWindow, format: "%.1f s")
@@ -88,10 +88,9 @@ struct DeveloperOptionsView: View {
             } header: {
                 Text("Thresholds")
             } footer: {
-                // Read-only on purpose: editing belongs in a real settings screen once
-                // real ride data says what these should be. A knob without data to
-                // calibrate against only invites guessing.
-                Text("Uncalibrated — never measured against a real ride.")
+                // Read-only on purpose: four rides produced a provisional candidate, not
+                // enough evidence for a passenger-facing control.
+                Text("Provisional — fitted to four rides; not validated for release.")
                     .foregroundStyle(.orange)
             }
 
