@@ -61,6 +61,11 @@ consumer app.
   own `NavigationStack`, so About and the developer options push *inside* the sheet.
   Toolbar buttons are icon-only `Label`s, which is what makes iOS 26 render them as
   circular glass — the shape comes from the system, so don't hand-roll it.
+  **The Close button remains in the trailing toolbar on every screen in this stack.**
+  Each visible destination applies `settingsCloseToolbar()` itself: a toolbar attached
+  to the `NavigationStack` is not collected by its navigation bar. The action comes from
+  the sheet root through the environment, because reading `dismiss` in a pushed
+  destination would only pop that destination instead of closing Settings.
 - **A physical device is mandatory for testing.** The simulator has no real
   accelerometer — it produces nothing but a flat line — and permission-related failures
   never surface there. Live Activities cannot be exercised there either.

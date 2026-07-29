@@ -59,6 +59,7 @@ struct EventLogView: View {
                 .disabled(log.entries.isEmpty)
             }
         }
+        .settingsCloseToolbar()
     }
 
     private func row(for entry: EventLog.Entry) -> some View {
