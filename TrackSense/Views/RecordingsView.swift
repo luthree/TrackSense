@@ -56,6 +56,7 @@ struct RecordingsView: View {
                 .disabled(store.recordings.isEmpty)
             }
         }
+        .settingsCloseToolbar()
         .onAppear { store.refresh() }
     }
 

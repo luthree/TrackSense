@@ -8,6 +8,41 @@
 
 import SwiftUI
 
+private struct SettingsSheetDismissActionKey: EnvironmentKey {
+    static let defaultValue: (() -> Void)? = nil
+}
+
+extension EnvironmentValues {
+    fileprivate var dismissSettingsSheet: (() -> Void)? {
+        get { self[SettingsSheetDismissActionKey.self] }
+        set { self[SettingsSheetDismissActionKey.self] = newValue }
+    }
+}
+
+private struct SettingsCloseToolbarItem: ToolbarContent {
+    @Environment(\.dismissSettingsSheet) private var dismissSettingsSheet
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .navigationBarTrailing) {
+            if let dismissSettingsSheet {
+                Button(role: .cancel, action: dismissSettingsSheet) {
+                    Label("Close", systemImage: "xmark")
+                        .labelStyle(.iconOnly)
+                }
+            }
+        }
+    }
+}
+
+extension View {
+    /// Adds the shared close button to the currently visible page in the Settings stack.
+    func settingsCloseToolbar() -> some View {
+        toolbar {
+            SettingsCloseToolbarItem()
+        }
+    }
+}
+
 /// The settings sheet: the handful of things worth switching, and the ways through to the
 /// developer options and About.
 ///
@@ -74,17 +109,11 @@ struct SettingsView: View {
             .listStyle(.insetGrouped)
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Label("Close", systemImage: "xmark")
-                            .labelStyle(.iconOnly)
-                    }
-                }
-            }
+            .settingsCloseToolbar()
         }
+        // A child view's own `dismiss()` would only pop that view. Inject the sheet's
+        // action so every page closes the whole Settings detour.
+        .environment(\.dismissSettingsSheet) { dismiss() }
         // No grabber: the sheet still pulls down to dismiss, but the close button is
         // right there and the bar was competing with the navigation title for the top
         // edge.

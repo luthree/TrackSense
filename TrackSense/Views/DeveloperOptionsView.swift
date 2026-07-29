@@ -135,6 +135,7 @@ struct DeveloperOptionsView: View {
         .listStyle(.insetGrouped)
         .navigationTitle("Developer Options")
         .navigationBarTitleDisplayMode(.inline)
+        .settingsCloseToolbar()
     }
 
     private func reading(_ name: String, _ value: Double, format: String) -> some View {

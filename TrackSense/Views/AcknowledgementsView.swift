@@ -67,6 +67,7 @@ struct AcknowledgementsView: View {
         .listStyle(.insetGrouped)
         .navigationTitle("Acknowledgements")
         .navigationBarTitleDisplayMode(.inline)
+        .settingsCloseToolbar()
     }
 }
 
@@ -96,6 +97,7 @@ private struct LicenseTextView: View {
         .background(Color(.systemGroupedBackground))
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
+        .settingsCloseToolbar()
     }
 }
 

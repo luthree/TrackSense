@@ -70,6 +70,7 @@ struct AboutView: View {
         .listStyle(.insetGrouped)
         .navigationTitle("About")
         .navigationBarTitleDisplayMode(.inline)
+        .settingsCloseToolbar()
     }
 
     /// Mirrors the shape iOS Settings uses at the top of a section screen: the icon, the
