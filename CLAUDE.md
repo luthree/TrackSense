@@ -433,9 +433,44 @@ TrackSense/
   English, for an international developer audience.
   (Conversation with the developer remains in Traditional Chinese.)
 - Variable and function names stay in English (standard Swift practice)
-- **Feature branches are named `feature-<what it does>`**, kebab-case, in English.
-  `mvp-sensing-and-live-activity` predates the rule and is the exception, not the
-  pattern.
+
+### Git workflow
+
+- **Keep `main` stable and runnable.** Never develop or commit directly on `main`.
+  Create a dedicated branch for every feature, fix, adjustment, or maintenance task,
+  then immediately push it and set its upstream; do not wait until development ends.
+- **Use lowercase, kebab-case branch names** with one of these prefixes:
+
+  | Prefix | Use |
+  | --- | --- |
+  | `feature/<name>` | New functionality |
+  | `fix/<name>` | Non-urgent bug fix |
+  | `hotfix/<name>` | Urgent production fix |
+  | `chore/<name>` | Maintenance, dependencies, configuration, or documentation |
+  | `refactor/<name>` | Refactoring with no external behaviour change |
+
+- **Git commits require explicit instruction.** Do not create commits unless explicitly
+  requested. When creating one, use the repository owner's existing Git author identity;
+  do not add AI attribution, `Co-Authored-By` trailers, session URLs, or references to
+  Claude, Codex, OpenAI, or Anthropic in the commit message.
+- **Use Conventional Commits:** `<type>(<scope>): <short description>`, with an optional
+  body. Valid types are `feat`, `fix`, `docs`, `style`, `refactor`, `test`, and `chore`.
+  Keep each commit to one concern; write short, imperative descriptions; never use vague
+  messages such as `update`, `修改`, or `wip` (except for a local temporary commit).
+- **Merge through a pull request:** push the working branch, open a PR into `main`, wait
+  for review and CI, then merge on GitHub. Never merge locally into `main` before pushing
+  it. Prefer squash merging to keep `main` history clean. Merge work once it is working
+  and safe for `main`; divide larger work into small, reviewable PRs. Delete a merged
+  branch both locally and remotely immediately after merging.
+- **Synchronize deliberately.** Before starting work, pull the latest `main`. For a
+  long-lived branch, regularly rebase onto or merge from `main` to keep conflicts small.
+- **Require explicit user approval before** merging, rebasing, or force-pushing, and
+  explain the expected effect first. Also do not, without explicit instruction, force
+  push, push directly to `main`, run `git reset --hard`, or delete a remote branch. If a
+  merge conflict occurs, list the conflicting files and explain the alternatives; do not
+  choose a resolution without the user's direction.
+- **Use Semantic Versioning for releases** (`MAJOR.MINOR.PATCH`). Create annotated tags
+  and push release tags only when explicitly requested.
 - **The UI ships in English, Traditional Chinese, and Japanese.** English is the source
   language, so the key *is* the English text and needs no separate entry —
   `Text("Stops left")` works untouched. Every new user-facing string must land in a
