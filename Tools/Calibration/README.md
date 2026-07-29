@@ -4,6 +4,15 @@ The calibration evaluator scores TrackSense CSV recordings against the `depart` 
 `stop` marks placed during a real ride. It uses only the Python standard library and
 never modifies a recording.
 
+The current variance detector is the comparison baseline, not the intended final
+classifier. Its four-ride leave-one-out result showed that continuing to search for one
+universal variance pair is not a sufficient production strategy. The next recording
+schema will add `gravity_x/y/z` and `rotation_rate_x/y/z`; later tooling will use those
+signals to derive orientation-resistant acceleration and identify phone handling while
+training a temporal deep-learning departure/braking/full-stop event model. The labeling
+workflow must add a reviewable braking label; the current controls mark only departure
+and full stop.
+
 Run it from the repository root:
 
 ```bash
@@ -78,6 +87,12 @@ python3 Tools/Calibration/tune.py CalibrationData \
 ```
 
 Use `--format json` for machine-readable tuning results.
+
+Future model inference must initially run in shadow mode beside this evaluator: it may
+record event confidence and proposed state transitions, but it must not change passenger
+stop counts or alerts. Promotion is based on untouched cross-ride event precision,
+recall, false arrivals per hour and detection delay, including per-ride and
+phone-placement breakdowns.
 
 ## Metrics
 

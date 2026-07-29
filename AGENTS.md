@@ -3,13 +3,15 @@
 > iOS app: detecting subway arrivals from accelerometer motion — no network, no GPS,
 > no dependency on any specific transit system's location data.
 
-**Current status: the MVP is implemented and provisionally calibrated against four rides.**
+**Current status: the MVP is implemented and its threshold detector is now the baseline.**
 The whole pipeline runs — 50 Hz sensing, sliding-window state machine, live waveform,
-stop counting, Live Activity / Dynamic Island, CSV export. The classifier now uses a
-temporary fit-all candidate from real CSV data, but cross-ride validation is far below a
-release standard. It builds, signs and runs on a device; the one piece of MVP work left
-is [step 5](#5-on-device-recording-and-calibration--not-done) — collect enough varied
-rides to establish a detector that generalizes.
+stop counting, Live Activity / Dynamic Island, CSV export. Four rides were enough to
+show that one fixed variance pair does not generalize across trains, so the current
+fit-all parameters remain only a temporary field-testing baseline. The chosen production
+direction is an on-device temporal deep-learning event model that recognizes departure,
+braking and full-stop events, with a state machine preserving the train state between events. See
+[step 5](#5-on-device-recording-and-calibration--not-done) for the data work that must
+precede it.
 
 ---
 
@@ -72,8 +74,14 @@ consumer app.
 
 - `CMMotionManager.deviceMotion`, using `userAcceleration` (gravity already removed)
 - Sample rate: 50 Hz, delivered on a dedicated serial queue
+- The current CSV records `userAcceleration`. The next recording schema must also retain
+  `gravity_x/y/z` in g and `rotation_rate_x/y/z` in rad/s. Gravity provides a
+  phone-orientation reference: project user acceleration onto the normalized gravity
+  vector for signed vertical acceleration, then use the residual magnitude as horizontal
+  acceleration. Rotation rate and its magnitude expose phone pickup, turning and
+  button-press motion that can otherwise resemble train motion.
 
-### Signal processing and state classification
+### Baseline signal processing and state classification
 
 - Feature: magnitude of the acceleration vector, `sqrt(x² + y² + z²)`
 - Variance computed over a sliding window (~1 second / 50 samples)
@@ -92,16 +100,48 @@ consumer app.
 - A "moving → stopped" transition marks one arrival event. A transition out of the
   initial "unknown" state does not.
 
-Machine learning is deliberately excluded for now. First establish how far pure signal
-processing can get, so there's a baseline against which a model's added value can
-actually be measured.
+This fixed-threshold detector stays in the project as a measurable baseline and as a
+temporary in-app detector while data collection continues. Do not present threshold
+tuning as a route to one universal variance pair: a train can sway heavily while
+cruising, or accelerate and brake smoothly enough to cross no reliable global boundary.
+
+### Target event-model architecture
+
+The production direction is **event recognition plus persistent state**, not independent
+moving/stopped classification on every window:
+
+1. Retain the baseline detector unchanged enough to compare old and new results.
+2. Expand device recordings with gravity and rotation rate, then derive
+   orientation-resistant vertical/horizontal acceleration and phone-motion features.
+3. Collect ground-truth events across different rolling stock, lines, track conditions,
+   phone placements and passenger interactions.
+4. Train an on-device temporal deep-learning model to recognize `departure`, `braking`,
+   `fullStop` or `none` from sequences rather than isolated samples. Extend the ground
+   truth beyond the current `depart` / `stop` buttons with reviewable braking labels.
+   The exact architecture is chosen only after the dataset exists; candidates may
+   include a compact 1D CNN or TCN.
+5. Let a deterministic state machine accept legal event transitions and preserve
+   `moving` / `stopped` between events. Model output proposes an event; it does not reset
+   the state by reclassifying every second. `departure` moves stopped → moving,
+   `braking` keeps the train moving but opens a stop candidate, and `fullStop` confirms
+   moving → stopped and emits the arrival. Events invalid for the current state are
+   ignored.
+6. Run the model in shadow mode first: record its event scores and proposed transitions
+   beside the baseline without changing the passenger's stop count or alerts.
+7. Promote it only after untouched cross-ride validation improves event precision,
+   recall, false arrivals per hour and detection delay. Results must also be broken down
+   by ride and phone placement so one easy train cannot hide a failure on another.
+
+The model must remain fully on-device and independent of GPS, network access and any
+transit system's location database.
 
 ### Counting stops
 
 There is still no station data structure. The passenger enters how many stops they are
 riding before boarding, and arrival events count it down. That is the whole of it — no
 line, no station list, no timetable. It exists because "how many stops left" needs a
-denominator, and it is not a substitute for [roadmap item 3](#roadmap).
+denominator, and it is not a substitute for the
+[station-mapping roadmap item](#roadmap).
 
 ### Background execution
 
@@ -310,8 +350,14 @@ These are anticipated design problems, not bugs:
   - Home and About are both card-shaped, so they should reach the same answer.
 - **No station mapping**: there is no station data structure yet; this depends on a
   "select route + direction + origin/destination before boarding" flow
-- **Provisional thresholds**: the current fit-all candidate improves the four recorded
-  rides but does not generalize reliably in leave-one-ride-out validation — see step 5.
+- **Provisional threshold baseline**: the current fit-all candidate improves the four
+  recorded rides but does not generalize reliably in leave-one-ride-out validation. It
+  is temporary field instrumentation, not the intended production classifier — see
+  step 5.
+- **Event model not implemented**: gravity and rotation rate are not in the recording
+  schema yet, the training dataset is too small, and shadow-mode inference does not
+  exist. The target architecture above is a committed direction, not a claim about the
+  current build.
 
 ## Prior art (known comparable solutions — avoid duplicating work)
 
@@ -555,20 +601,28 @@ thing to keep honest: it is what the next reader trusts first.
 
 ## Roadmap
 
-1. **MVP**: accelerometer-only state machine + CSV export — *built, calibration in progress*
-2. **Collect real ride data; validate and tune thresholds** ← *currently here*
-3. Design the station data structure to replace the passenger-supplied stop count: let
+1. **MVP**: accelerometer-only threshold state machine + CSV export — **done; retained as
+   the comparison baseline**
+2. **Expand sensing and CSV recording with gravity and rotation rate** ← *currently here*
+3. Collect a diverse, ground-truth event dataset across trains, lines, phone placements
+   and passenger interactions
+4. Train an on-device temporal deep-learning model for departure, braking and full-stop
+   events
+5. Integrate model output with a deterministic state machine that preserves
+   `moving` / `stopped`
+6. Run the event model in shadow mode and validate event precision, recall, false
+   arrivals per hour and delay on untouched rides
+7. Design the station data structure to replace the passenger-supplied stop count: let
    the user pick route / direction / destination (GTFS format under consideration)
-4. ~~App icon and accent colour~~ — **done.** The icon is a derivative of Material
+8. ~~App icon and accent colour~~ — **done.** The icon is a derivative of Material
    Symbols' `tram` under Apache-2.0, *not* original artwork and *not* an SF Symbol, which
    Apple licenses out of this use (see [Conventions](#conventions)). The attribution
    Apache-2.0 requires lives in `NOTICE`. Accent is a single `#F7A8B8` in both appearances
-5. Adaptive layout for iPad and for landscape on both devices — see
+9. Adaptive layout for iPad and for landscape on both devices — see
    [Known limitations](#known-limitations-and-open-problems) for what it has to satisfy
-6. Measure and reduce battery cost over a full commute
-7. Layer in gyroscope data if needed, to resolve direction on branching lines
-8. Evaluate dwell-time filtering to reject unscheduled stops
-9. Open-source release: sample dataset and development notes
+10. Measure and reduce battery cost over a full commute
+11. Evaluate dwell-time filtering to reject unscheduled stops
+12. Open-source release: sample dataset and development notes
    (README, LICENSE and NOTICE are done)
 
 ## Current work: calibration
@@ -635,7 +689,8 @@ why things are the way they are. The algorithm itself is not restated here — s
 
 ### 5. On-device recording and calibration — NOT DONE
 
-This is the outstanding work. It has started, but four rides are not enough to finish it.
+This is the outstanding work. It has started, but four rides are not enough to train or
+validate the event model.
 
 - The simulator is entirely useless here
 - **Press the ground truth buttons on the home screen as the train actually starts and
@@ -650,8 +705,19 @@ This is the outstanding work. It has started, but four rides are not enough to f
   false arrivals per hour. That is not release-ready.
 - The developer chose to put that candidate in the app as a temporary field-testing
   baseline. Do not describe it as validated accuracy or promote it to passenger settings.
-- Keep collecting varied rides and use new, untouched recordings to decide whether the
-  variance state machine can generalize or needs to be replaced by an event model.
+- The four-ride result closes the architectural question: do not keep searching for one
+  variance pair intended to cover every train. Keep the detector as the baseline.
+- Next, record `gravity_x/y/z` and `rotation_rate_x/y/z` beside user acceleration. Use the
+  gravity vector to derive vertical and horizontal acceleration, and rotation rate to
+  identify phone pickup, turning and ground-truth-button motion.
+- Collect varied rides with event marks and phone-placement metadata before selecting
+  the temporal model architecture or training split. The labeling workflow must add
+  reviewable braking labels; the current buttons provide only departure and full stop.
+- Train a temporal deep-learning model for departure, braking and full-stop event
+  recognition; let the state machine retain the current train state between accepted events.
+- Integrate inference in shadow mode first. It must not decrement stops or alert the
+  passenger until untouched cross-ride validation demonstrates better precision, recall,
+  false-arrival rate and delay than this baseline.
 
 ## Developer profile
 

@@ -8,9 +8,9 @@ An open-source iOS experiment in on-device sensor processing for underground env
 
 ## 🚧 Project status
 
-**The MVP is implemented and provisionally calibrated against four rides.** The pipeline runs end to end — 50 Hz sensing, a sliding-window state machine, a live waveform, stop counting, a Live Activity, and CSV export. The current classifier parameters are a temporary field-testing baseline; cross-ride validation is not strong enough to claim detection accuracy.
+**The MVP is implemented and its fixed-threshold detector is now the comparison baseline.** The pipeline runs end to end — 50 Hz sensing, a sliding-window state machine, a live waveform, stop counting, a Live Activity, and CSV export. Four rides showed that the temporary classifier parameters do not generalize well enough for release. The production direction is now a temporal deep-learning model that recognizes departure, braking, and full-stop events, with a state machine preserving the train state between events.
 
-The next step is collecting more varied rides and validating whether the detector generalizes. See the [Roadmap](#roadmap).
+The next step is expanding the recording schema with gravity and rotation rate, then collecting more varied rides for the event model. See the [Roadmap](#roadmap).
 
 ## The problem
 
@@ -33,11 +33,13 @@ The point is that this runs while you're not looking at it. Counting continues i
 | Sensor source | `userAcceleration` from `CMMotionManager.deviceMotion` (gravity already removed) |
 | Sample rate | 50 Hz, on a dedicated queue |
 | Feature | Magnitude of the acceleration vector, `sqrt(x² + y² + z²)` |
-| Classification | Variance over a ~1 second sliding window, with hysteresis between two thresholds |
+| Baseline classification | Variance over a ~1 second sliding window, with hysteresis between two thresholds |
 | Debounce | A candidate state must hold 5 s (moving) or 2 s (stopped) before it is accepted |
 | Event | A "moving → stopped" state transition marks one arrival |
 
-Machine learning is deliberately left out for now. The goal is first to establish how far a pure signal-processing state machine can get, so there's a baseline against which a model's added value can actually be measured.
+The fixed-threshold detector remains useful as a measurable baseline and as the temporary in-app detector, but it is no longer the intended final classifier. A train may sway heavily while cruising or accelerate and brake too smoothly for one global variance pair to work across rolling stock.
+
+The target architecture uses an on-device temporal deep-learning model to recognize departure, braking, and full-stop events. Future recordings will add the gravity vector, used to derive orientation-resistant vertical and horizontal acceleration, and rotation rate, used to expose phone pickup, turning, and button-press motion. A deterministic state machine will accept legal event transitions and retain `moving` or `stopped`; the model will not reclassify the whole state every second. It will first run in shadow mode without changing stop counts or alerts, then be judged on untouched rides by event precision, recall, false arrivals per hour, and detection delay.
 
 ### How you use it
 
@@ -65,7 +67,8 @@ These are anticipated design problems, not bugs:
 - **Phone layout everywhere** — the app builds for iPad and rotates, but the card column just fills whatever width it is given, so a tablet or a landscape phone gets a stretched portrait screen rather than a layout of its own
 - **No station mapping** — there is no station data structure yet
 - **The two alerts feel the same in a pocket** — "one stop left" and "arrived" both raise a Live Activity alert, and iOS vibrates identically for both. `AlertConfiguration` exposes a sound and nothing else, and an app cannot vibrate at all while it is not frontmost, so with the phone away only the wording on the Lock Screen tells them apart
-- **Provisional thresholds** — the current four-ride fit improves the baseline but does not generalize reliably yet
+- **Provisional threshold baseline** — the current four-ride fit does not generalize reliably and is not the intended production classifier
+- **Event model not implemented** — gravity and rotation rate are not recorded yet, the dataset is too small, and shadow-mode inference does not exist
 
 ## Related work
 
@@ -76,13 +79,16 @@ Both are tied to specific networks or closed products. No public open-source lib
 
 ## Roadmap
 
-- [x] **MVP** — accelerometer-only state machine plus CSV export
-- [ ] Collect real ride data; validate and tune thresholds
+- [x] **MVP baseline** — accelerometer-only threshold state machine plus CSV export
+- [ ] Add gravity and rotation rate to sensing and CSV recording
+- [ ] Collect a diverse, ground-truth event dataset across trains and phone placements
+- [ ] Train an on-device temporal deep-learning model for departure, braking, and full-stop events
+- [ ] Connect model events to a persistent state machine
+- [ ] Run shadow-mode inference and validate precision, recall, false arrivals, and delay
 - [ ] Design the station data structure to replace the manual stop count (GTFS format under consideration)
 - [x] App icon and accent colour — the icon derives from Material Symbols under Apache 2.0, *not* from an SF Symbol, which Apple licenses for interface use only
 - [ ] Adaptive layout for iPad and for landscape
 - [ ] Measure and reduce battery cost over a full commute
-- [ ] Layer in gyroscope data if needed, to resolve direction on branching lines
 - [ ] Dwell-time filtering to reject unscheduled stops
 - [ ] Publish a sample dataset and development notes
 
