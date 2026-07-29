@@ -510,9 +510,20 @@ TrackSense/
   messages such as `update`, `修改`, or `wip` (except for a local temporary commit).
 - **Merge through a pull request:** push the working branch, open a PR into `main`, wait
   for review and CI, then merge on GitHub. Never merge locally into `main` before pushing
-  it. Prefer squash merging to keep `main` history clean. Merge work once it is working
-  and safe for `main`; divide larger work into small, reviewable PRs. Delete a merged
-  branch both locally and remotely immediately after merging.
+  it. Merge work once it is working and safe for `main`; divide larger work into small,
+  reviewable PRs. Before merging, inspect the branch's commits and recommend a merge
+  method based on their quality and intent:
+  - Recommend **squash merge** when the commits contain fixups, repeated corrections, or
+    several implementation steps that form one logical change.
+  - Recommend **rebase and merge** when every commit is coherent, ordered, independently
+    meaningful, and worth preserving in `main` while keeping a linear history.
+  - Recommend a **merge commit** when preserving the branch boundary or its integration
+    history is materially useful.
+  Explain the relevant trade-offs, but treat the recommendation as advice only. The user
+  makes the final choice of merge method; do not select a method or perform the merge
+  until the user explicitly decides. After merging, ask the user whether the local branch,
+  the remote branch, both, or neither should be deleted. Retain both branches unless the
+  user explicitly approves their deletion.
 - **Synchronize deliberately.** Before starting work, pull the latest `main`. For a
   long-lived branch, regularly rebase onto or merge from `main` to keep conflicts small.
 - **Require explicit user approval before** merging, rebasing, or force-pushing, and
