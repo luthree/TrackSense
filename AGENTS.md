@@ -3,12 +3,13 @@
 > iOS app: detecting subway arrivals from accelerometer motion — no network, no GPS,
 > no dependency on any specific transit system's location data.
 
-**Current status: the MVP is implemented and completely uncalibrated.**
+**Current status: the MVP is implemented and provisionally calibrated against four rides.**
 The whole pipeline runs — 50 Hz sensing, sliding-window state machine, live waveform,
-stop counting, Live Activity / Dynamic Island, CSV export. Every threshold in it is a
-guess that has never met a real train. It builds, signs and runs on a device; the one
-piece of MVP work left is [step 5](#5-on-device-recording-and-calibration--not-done) —
-record real rides and tune the thresholds against them.
+stop counting, Live Activity / Dynamic Island, CSV export. The classifier now uses a
+temporary fit-all candidate from real CSV data, but cross-ride validation is far below a
+release standard. It builds, signs and runs on a device; the one piece of MVP work left
+is [step 5](#5-on-device-recording-and-calibration--not-done) — collect enough varied
+rides to establish a detector that generalizes.
 
 ---
 
@@ -76,11 +77,11 @@ consumer app.
 
 - Feature: magnitude of the acceleration vector, `sqrt(x² + y² + z²)`
 - Variance computed over a sliding window (~1 second / 50 samples)
-- **Two thresholds, not one.** Above `movingVariance` reads as moving, below
-  `stoppedVariance` reads as stopped, and the band between them holds whatever state was
-  already in force. Without that hysteresis a signal sitting on a single boundary flips
-  the state 50 times a second.
-- **A candidate state must hold before it is accepted** — 2 s for moving, 3 s for
+- **Two thresholds, not one.** At or above `movingVariance = 0.00030 g²` reads as moving,
+  at or below `stoppedVariance = 0.00018 g²` reads as stopped, and the band between them
+  holds whatever state was already in force. Without that hysteresis a signal sitting on
+  a single boundary flips the state 50 times a second. These values are provisional.
+- **A candidate state must hold before it is accepted** — 5 s for moving, 2 s for
   stopped. This is debouncing against momentary spikes. It is *not* dwell-time filtering:
   no attempt is made to tell a station from a signal stop.
 - A gap between samples longer than 0.5 s means CoreMotion stopped delivering — in
@@ -309,9 +310,8 @@ These are anticipated design problems, not bugs:
   - Home and About are both card-shaped, so they should reach the same answer.
 - **No station mapping**: there is no station data structure yet; this depends on a
   "select route + direction + origin/destination before boarding" flow
-- **Uncalibrated thresholds**: these must be tuned against real ride data;
-  theoretical values are not trustworthy. A synthetic smoke test already suggests
-  `movingVariance` may be set too high — see step 5.
+- **Provisional thresholds**: the current fit-all candidate improves the four recorded
+  rides but does not generalize reliably in leave-one-ride-out validation — see step 5.
 
 ## Prior art (known comparable solutions — avoid duplicating work)
 
@@ -356,7 +356,7 @@ TrackSense/
     │   ├── MotionSample.swift         # Sample, classified sample, display point
     │   ├── MotionRecorder.swift       # CMMotionManager wrapper, 50 Hz, two output paths
     │   ├── StateDetector.swift        # Sliding-window variance state machine, MotionState
-    │   ├── Thresholds.swift           # Every magic number, all marked uncalibrated
+    │   ├── Thresholds.swift           # Every magic number, provisional calibration
     │   ├── Trip.swift                 # Stop counting
     │   └── TripSession.swift          # Sensing ↔ trip ↔ Live Activity ↔ lifecycle
     ├── Views/
@@ -555,7 +555,7 @@ thing to keep honest: it is what the next reader trusts first.
 
 ## Roadmap
 
-1. **MVP**: accelerometer-only state machine + CSV export — *built, not yet calibrated*
+1. **MVP**: accelerometer-only state machine + CSV export — *built, calibration in progress*
 2. **Collect real ride data; validate and tune thresholds** ← *currently here*
 3. Design the station data structure to replace the passenger-supplied stop count: let
    the user pick route / direction / destination (GTFS format under consideration)
@@ -610,7 +610,7 @@ why things are the way they are. The algorithm itself is not restated here — s
 - Ring buffer plus running sums, so variance is O(1) per sample. The sums are recomputed
   exactly once per wrap, which kills the rounding drift the add/subtract cycle would
   otherwise accumulate over a long recording.
-- Thresholds are hard-coded in `Thresholds.swift` and **marked uncalibrated**
+- Thresholds are hard-coded in `Thresholds.swift` and **marked provisional**
 - Dwell-time filtering (rejecting unscheduled stops) is still deliberately skipped —
   wait until real data shows a distinguishable difference
 
@@ -621,8 +621,8 @@ why things are the way they are. The algorithm itself is not restated here — s
   produced, so a classification can be audited against its own input
 - **`mark` is the ground truth**, and it is what makes the rest of the file scorable.
   Empty on almost every row; `depart` or `stop` on the single sample a button press landed
-  on. `state` is what uncalibrated thresholds guessed, `mark` is what a person watching out
-  of the window saw, and **a row where the two disagree is the thing step 5 is looking
+  on. `state` is what the provisional detector inferred, `mark` is what a person watching
+  out of the window saw, and **a row where they disagree is the thing step 5 is looking
   for.**
 - `ShareLink` with a `FileRepresentation`. `DataRepresentation.suggestedFileName` would be
   the tidier fit but is iOS 17+, and the filename matters: exports get compared against
@@ -635,19 +635,23 @@ why things are the way they are. The algorithm itself is not restated here — s
 
 ### 5. On-device recording and calibration — NOT DONE
 
-This is the outstanding work. Everything above is unverified against reality until it is.
+This is the outstanding work. It has started, but four rides are not enough to finish it.
 
 - The simulator is entirely useless here
 - **Press the ground truth buttons on the home screen as the train actually starts and
   stops.** That is what the `mark` column is, and it replaces writing arrival times down
   by hand — a note on paper still has to be aligned against the recording afterwards,
   whereas a mark is already on the right row.
-- **First thing to check:** a synthetic smoke test put the variance of a 0.12 g uniform
-  vibration at roughly 0.0011, below the current `movingVariance` of 0.0020. Real
-  carriage vibration may well sit in that range, which would mean the threshold is too
-  high and moving is never detected. Confirm or refute against real data before
-  touching it.
-- Feed the real CSV back into tuning the step 3 thresholds
+- Four recordings now provide 54.7 minutes, 41 departures and 40 stops. The calibration
+  tool replays the exact state machine and selects parameters with whole-ride
+  leave-one-out validation.
+- The current fit-all candidate reached 80.6% precision and 62.5% recall descriptively,
+  but leave-one-ride-out validation fell to 63.6% precision and 52.5% recall, with 13.17
+  false arrivals per hour. That is not release-ready.
+- The developer chose to put that candidate in the app as a temporary field-testing
+  baseline. Do not describe it as validated accuracy or promote it to passenger settings.
+- Keep collecting varied rides and use new, untouched recordings to decide whether the
+  variance state machine can generalize or needs to be replaced by an event model.
 
 ## Developer profile
 

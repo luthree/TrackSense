@@ -29,9 +29,9 @@ struct MotionSample: Sendable {
 
 /// What actually happened, according to a person watching out of the window.
 ///
-/// The detector's `state` is a guess produced by uncalibrated thresholds; this is the
-/// answer it is supposed to arrive at. Recording both in the same file is the whole point
-/// — a row where they disagree is a threshold that needs moving.
+/// The detector's `state` is a provisional classification; this is the answer it is
+/// supposed to arrive at. Recording both in the same file is the whole point — a row
+/// where they disagree is evidence that the detector still needs work.
 ///
 /// Marks are events, not a state: they land on a single sample and the rows around them
 /// carry nothing. Nothing here tracks whether departures and stops alternate, because a

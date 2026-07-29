@@ -17,8 +17,10 @@ the app. Use `replay` to run the recorded magnitudes through a local reproductio
 ```bash
 python3 Tools/Calibration/evaluate.py CalibrationData \
   --classifier replay \
-  --moving-variance 0.0020 \
-  --stopped-variance 0.0008
+  --moving-variance 0.00030 \
+  --stopped-variance 0.00018 \
+  --minimum-moving-duration 5 \
+  --minimum-stopped-duration 2
 ```
 
 The replay defaults mirror `Thresholds.swift`. Override them to compare candidate

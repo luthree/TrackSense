@@ -8,9 +8,9 @@ An open-source iOS experiment in on-device sensor processing for underground env
 
 ## 🚧 Project status
 
-**The MVP is implemented and completely uncalibrated.** The pipeline runs end to end — 50 Hz sensing, a sliding-window state machine, a live waveform, stop counting, a Live Activity, and CSV export — but every threshold in it is a guess that has never met a real train. Treat the detection accuracy as unknown, not as claimed.
+**The MVP is implemented and provisionally calibrated against four rides.** The pipeline runs end to end — 50 Hz sensing, a sliding-window state machine, a live waveform, stop counting, a Live Activity, and CSV export. The current classifier parameters are a temporary field-testing baseline; cross-ride validation is not strong enough to claim detection accuracy.
 
-The next step is recording real rides and tuning against them. See the [Roadmap](#roadmap).
+The next step is collecting more varied rides and validating whether the detector generalizes. See the [Roadmap](#roadmap).
 
 ## The problem
 
@@ -34,7 +34,7 @@ The point is that this runs while you're not looking at it. Counting continues i
 | Sample rate | 50 Hz, on a dedicated queue |
 | Feature | Magnitude of the acceleration vector, `sqrt(x² + y² + z²)` |
 | Classification | Variance over a ~1 second sliding window, with hysteresis between two thresholds |
-| Debounce | A candidate state must hold 2 s (moving) or 3 s (stopped) before it is accepted |
+| Debounce | A candidate state must hold 5 s (moving) or 2 s (stopped) before it is accepted |
 | Event | A "moving → stopped" state transition marks one arrival |
 
 Machine learning is deliberately left out for now. The goal is first to establish how far a pure signal-processing state machine can get, so there's a baseline against which a model's added value can actually be measured.
@@ -65,7 +65,7 @@ These are anticipated design problems, not bugs:
 - **Phone layout everywhere** — the app builds for iPad and rotates, but the card column just fills whatever width it is given, so a tablet or a landscape phone gets a stretched portrait screen rather than a layout of its own
 - **No station mapping** — there is no station data structure yet
 - **The two alerts feel the same in a pocket** — "one stop left" and "arrived" both raise a Live Activity alert, and iOS vibrates identically for both. `AlertConfiguration` exposes a sound and nothing else, and an app cannot vibrate at all while it is not frontmost, so with the phone away only the wording on the Lock Screen tells them apart
-- **Uncalibrated thresholds** — these must be tuned against real ride data; theoretical values are not trustworthy
+- **Provisional thresholds** — the current four-ride fit improves the baseline but does not generalize reliably yet
 
 ## Related work
 

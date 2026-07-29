@@ -13,15 +13,15 @@ import UniformTypeIdentifiers
 /// Serializes a recording to CSV.
 ///
 /// The point of this file is not the feature — it is producing the calibration data the
-/// thresholds in `Thresholds.swift` are still missing. So it errs on the side of writing
-/// more than is strictly needed: the raw axes *and* the derived magnitude, the variance
-/// the detector actually computed, and the state it produced.
+/// provisional thresholds in `Thresholds.swift` still need. So it errs on the side of
+/// writing more than is strictly needed: the raw axes *and* the derived magnitude, the
+/// variance the detector actually computed, and the state it produced.
 enum CSVExporter {
 
     /// `mark` is empty on almost every row. It carries `depart` or `stop` on the single
     /// sample a button press landed on — what the carriage was actually doing, against the
-    /// `state` the thresholds guessed. A row where the two disagree is the whole reason
-    /// this file exists.
+    /// `state` the provisional detector inferred. A row where the two disagree is the
+    /// whole reason this file exists.
     static let header = "elapsed_s,x_g,y_g,z_g,magnitude_g,variance,state,mark"
 
     static func csv(from samples: [ClassifiedSample]) -> String {

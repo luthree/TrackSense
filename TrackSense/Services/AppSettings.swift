@@ -10,10 +10,10 @@ import Foundation
 
 /// User-facing preferences.
 ///
-/// Deliberately short. The detection thresholds are *not* here: exposing a knob before
-/// there is real ride data to calibrate against would only invite guessing, and the
-/// developer screen shows them read-only for that reason. They graduate to real settings
-/// once step 5 has said what the values should be.
+/// Deliberately short. The detection thresholds are *not* here: four rides produced a
+/// provisional candidate, but cross-ride validation is not strong enough to justify a
+/// passenger-facing control. The developer screen keeps them read-only until step 5 has
+/// established values that generalize.
 final class AppSettings: ObservableObject {
 
     static let shared = AppSettings()

@@ -45,10 +45,10 @@ class Sample:
 class DetectorConfiguration:
     sample_rate: float = 50.0
     variance_window: float = 1.0
-    moving_variance: float = 0.0020
-    stopped_variance: float = 0.0008
-    minimum_moving_duration: float = 2.0
-    minimum_stopped_duration: float = 3.0
+    moving_variance: float = 0.00030
+    stopped_variance: float = 0.00018
+    minimum_moving_duration: float = 5.0
+    minimum_stopped_duration: float = 2.0
     maximum_sample_gap: float = 0.5
 
     @property
@@ -788,10 +788,10 @@ def parse_arguments(arguments: Sequence[str]) -> argparse.Namespace:
     parser.add_argument("--state-edge-exclusion", type=float, default=5.0)
     parser.add_argument("--sample-rate", type=float, default=50.0)
     parser.add_argument("--variance-window", type=float, default=1.0)
-    parser.add_argument("--moving-variance", type=float, default=0.0020)
-    parser.add_argument("--stopped-variance", type=float, default=0.0008)
-    parser.add_argument("--minimum-moving-duration", type=float, default=2.0)
-    parser.add_argument("--minimum-stopped-duration", type=float, default=3.0)
+    parser.add_argument("--moving-variance", type=float, default=0.00030)
+    parser.add_argument("--stopped-variance", type=float, default=0.00018)
+    parser.add_argument("--minimum-moving-duration", type=float, default=5.0)
+    parser.add_argument("--minimum-stopped-duration", type=float, default=2.0)
     parser.add_argument("--maximum-sample-gap", type=float, default=0.5)
     return parser.parse_args(arguments)
 
