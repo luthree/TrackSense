@@ -211,57 +211,132 @@ def replay_states(
     """Replay StateDetector using raw magnitudes and configurable thresholds."""
 
     configuration.validate()
+    feature_values = rolling_feature_values(
+        samples,
+        feature="variance",
+        window_size=configuration.window_size,
+        maximum_sample_gap=configuration.maximum_sample_gap,
+    )
+    return replay_feature_states(
+        samples,
+        feature_values,
+        moving_threshold=configuration.moving_variance,
+        stopped_threshold=configuration.stopped_variance,
+        minimum_moving_duration=configuration.minimum_moving_duration,
+        minimum_stopped_duration=configuration.minimum_stopped_duration,
+        maximum_sample_gap=configuration.maximum_sample_gap,
+    )
+
+
+def rolling_feature_values(
+    samples: Sequence[Sample],
+    feature: str,
+    window_size: int,
+    maximum_sample_gap: float,
+) -> tuple[float | None, ...]:
+    """Calculate a causal rolling feature without crossing delivery gaps."""
+
+    if feature not in {"variance", "mean_magnitude"}:
+        raise ValueError(f"unsupported feature: {feature}")
+    if window_size <= 0:
+        raise ValueError("window size must be positive")
+    if maximum_sample_gap <= 0:
+        raise ValueError("maximum sample gap must be positive")
+
     window: deque[float] = deque()
     window_sum = 0.0
     window_sum_of_squares = 0.0
     push_count = 0
-    state = "unknown"
-    candidate = "unknown"
-    candidate_since = 0.0
     previous_timestamp: float | None = None
-    states: list[str] = []
+    values: list[float | None] = []
 
     for sample in samples:
         if (
             previous_timestamp is not None
             and sample.timestamp - previous_timestamp
-            > configuration.maximum_sample_gap
+            > maximum_sample_gap
         ):
             window.clear()
             window_sum = 0.0
             window_sum_of_squares = 0.0
             push_count = 0
-            state = "unknown"
-            candidate = "unknown"
-            candidate_since = 0.0
         previous_timestamp = sample.timestamp
 
         window.append(sample.magnitude)
         push_count += 1
         window_sum += sample.magnitude
         window_sum_of_squares += sample.magnitude * sample.magnitude
-        if len(window) > configuration.window_size:
+        if len(window) > window_size:
             evicted = window.popleft()
             window_sum -= evicted
             window_sum_of_squares -= evicted * evicted
         if (
-            len(window) == configuration.window_size
-            and push_count % configuration.window_size == 0
+            len(window) == window_size
+            and push_count % window_size == 0
         ):
             # StateDetector rebuilds its running sums once per ring-buffer wrap.
             window_sum = sum(window)
             window_sum_of_squares = sum(value * value for value in window)
 
-        if len(window) < configuration.window_size:
-            states.append(state)
+        if len(window) < window_size:
+            values.append(None)
             continue
 
         count = len(window)
         mean = window_sum / count
-        variance = max(0.0, window_sum_of_squares / count - mean * mean)
-        if variance >= configuration.moving_variance:
+        if feature == "mean_magnitude":
+            values.append(mean)
+        else:
+            values.append(
+                max(0.0, window_sum_of_squares / count - mean * mean)
+            )
+
+    return tuple(values)
+
+
+def replay_feature_states(
+    samples: Sequence[Sample],
+    feature_values: Sequence[float | None],
+    moving_threshold: float,
+    stopped_threshold: float,
+    minimum_moving_duration: float,
+    minimum_stopped_duration: float,
+    maximum_sample_gap: float,
+) -> tuple[str, ...]:
+    """Apply StateDetector hysteresis and hold durations to a feature series."""
+
+    if len(samples) != len(feature_values):
+        raise ValueError("samples and feature values must have the same length")
+    if stopped_threshold >= moving_threshold:
+        raise ValueError("stopped threshold must be lower than moving threshold")
+    if minimum_moving_duration < 0 or minimum_stopped_duration < 0:
+        raise ValueError("minimum state durations cannot be negative")
+    if maximum_sample_gap <= 0:
+        raise ValueError("maximum sample gap must be positive")
+
+    state = "unknown"
+    candidate = "unknown"
+    candidate_since = 0.0
+    previous_timestamp: float | None = None
+    states: list[str] = []
+
+    for sample, value in zip(samples, feature_values):
+        if (
+            previous_timestamp is not None
+            and sample.timestamp - previous_timestamp > maximum_sample_gap
+        ):
+            state = "unknown"
+            candidate = "unknown"
+            candidate_since = 0.0
+        previous_timestamp = sample.timestamp
+
+        if value is None:
+            states.append(state)
+            continue
+
+        if value >= moving_threshold:
             observed = "moving"
-        elif variance <= configuration.stopped_variance:
+        elif value <= stopped_threshold:
             observed = "stopped"
         else:
             observed = state
@@ -271,9 +346,9 @@ def replay_states(
             candidate_since = sample.timestamp
 
         if candidate == "moving":
-            required_hold = configuration.minimum_moving_duration
+            required_hold = minimum_moving_duration
         elif candidate == "stopped":
-            required_hold = configuration.minimum_stopped_duration
+            required_hold = minimum_stopped_duration
         else:
             required_hold = math.inf
 

@@ -19,6 +19,7 @@ from evaluate import (  # noqa: E402
     mark_sequence_issues,
     match_events,
     replay_states,
+    rolling_feature_values,
     state_metrics,
 )
 
@@ -39,6 +40,24 @@ def sample(
 
 
 class ReplayTests(unittest.TestCase):
+    def test_mean_magnitude_feature_is_causal_and_resets_after_gap(self) -> None:
+        samples = (
+            sample(0.0, 1.0),
+            sample(0.1, 3.0),
+            sample(0.2, 5.0),
+            sample(1.0, 7.0),
+            sample(1.1, 9.0),
+        )
+
+        values = rolling_feature_values(
+            samples,
+            feature="mean_magnitude",
+            window_size=2,
+            maximum_sample_gap=0.5,
+        )
+
+        self.assertEqual(values, (None, 2.0, 4.0, None, 8.0))
+
     def test_initial_unknown_to_stopped_is_not_an_arrival(self) -> None:
         samples = tuple(sample(index * 0.1, 0.0) for index in range(30))
         configuration = DetectorConfiguration(

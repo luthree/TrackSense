@@ -50,6 +50,33 @@ Run the unit tests with:
 python3 -m unittest discover -s Tools/Calibration/tests -v
 ```
 
+## Threshold tuning
+
+`tune.py` compares the current one-second magnitude variance with a one-second mean
+magnitude feature. It selects thresholds on complete rides and evaluates them with
+leave-one-ride-out validation:
+
+```bash
+python3 Tools/Calibration/tune.py CalibrationData
+```
+
+Candidate ranking uses F0.5 so precision matters more than recall, then considers the
+worst ride, false positives per hour, recall, timing, and state balanced accuracy. The
+fit-all candidate in the report is suitable for another shadow recording run; it is not
+an unbiased production estimate.
+
+Every grid can be overridden with comma-separated values:
+
+```bash
+python3 Tools/Calibration/tune.py CalibrationData \
+  --variance-moving-thresholds 0.0001,0.00015,0.0002 \
+  --variance-stopped-thresholds 0.00005,0.00008,0.0001 \
+  --moving-durations 2,4 \
+  --stopped-durations 3,5,8
+```
+
+Use `--format json` for machine-readable tuning results.
+
 ## Metrics
 
 - Arrival precision, recall, and F1 score are event-level metrics. A predicted
