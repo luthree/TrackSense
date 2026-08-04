@@ -118,15 +118,11 @@ struct DeveloperOptionsView: View {
 
             Section {
                 Button(role: .destructive) {
-                    // The same reasoning as `reset()`: nothing appears where the finger
-                    // is, and the only visible result — this screen popping — looks
-                    // identical to tapping Back by accident. `.rigid` rather than the
-                    // unlock's `.success`, because locking is not an achievement.
-                    //
-                    // Fired here and not inside `lockAndLeave()`, which `reset()` also
-                    // calls after its own haptic; sharing it would double-buzz that path.
-                    Haptics.impact(.rigid)
-                    lockAndLeave()
+                    lockAndLeave {
+                        // Locking is not an achievement, so this stays a firm impact
+                        // rather than the unlock's success notification.
+                        Haptics.impact(.rigid)
+                    }
                 } label: {
                     Text("Turn Off Developer Options")
                 }
@@ -150,9 +146,8 @@ struct DeveloperOptionsView: View {
 
     /// Back to how the app ships, the unlock included.
     ///
-    /// The feedback is the exit itself: the dialog closes, this screen pops, and the row
-    /// that led here is gone from Settings. A haptic marks the moment, because the
-    /// dismissal alone could be mistaken for a stray tap on the back button.
+    /// Success feedback confirms that the data reset completed. A separate impact lands
+    /// later, when the Developer Options row disappears from Settings.
     private func reset() {
         isConfirmingReset = false
 
@@ -162,8 +157,12 @@ struct DeveloperOptionsView: View {
         // back after something went wrong.
         EventLog.shared.clear()
 
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
-        lockAndLeave()
+        // Confirms that the destructive work itself completed. The separate impact
+        // passed below belongs to Developer Options disappearing from Settings.
+        Haptics.notify(.success)
+        lockAndLeave {
+            Haptics.impact(.rigid)
+        }
     }
 
     /// Leaves first, then locks.
@@ -172,10 +171,13 @@ struct DeveloperOptionsView: View {
     /// clearing it immediately would delete this view's own source mid-transition and the
     /// pop would snap rather than animate. Dismissing first and settling the flag once the
     /// navigation animation is done keeps both the pop and the row's departure smooth.
-    private func lockAndLeave() {
+    /// Feedback fires on that same state change, so the sensation belongs to the
+    /// Developer Options row disappearing and About moving into its place.
+    private func lockAndLeave(feedback: @escaping () -> Void) {
         dismiss()
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.popDuration) {
             withAnimation(.cardReveal) { DeveloperSettings.shared.isUnlocked = false }
+            feedback()
         }
     }
 
