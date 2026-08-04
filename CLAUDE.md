@@ -9,9 +9,9 @@ stop counting, Live Activity / Dynamic Island, CSV export. Four rides were enoug
 show that one fixed variance pair does not generalize across trains, so the current
 fit-all parameters remain only a temporary field-testing baseline. The chosen production
 direction is an on-device temporal deep-learning event model that recognizes departure,
-braking and full-stop events, with a state machine preserving the train state between events. See
-[step 5](#5-on-device-recording-and-calibration--not-done) for the data work that must
-precede it.
+braking and full-stop events, with a state machine preserving the train state between
+events. The next implementation milestone is the v0.2.0 sensing and annotation
+foundation described in [Project plan and release gates](#project-plan-and-release-gates).
 
 ---
 
@@ -556,9 +556,11 @@ TrackSense/
   - Do not reset it when the marketing version changes.
   - Keep the app and widget extension on exactly the same marketing version and build
     number, in both Debug and Release.
-- Version examples for the current roadmap are `0.1.0` for the MVP, `0.2.0` for the
-  calibration evaluator, `0.3.0` for gravity/rotation recording, `0.4.0` for event-model
-  shadow mode, and `1.0.0` only after cross-ride validation supports a public release.
+- Version milestones for the current roadmap are `0.1.x` for the MVP and threshold
+  baseline, `0.2.0` for sensing schema v2 and reviewable annotation, `0.3.0` for the
+  private-dataset training toolchain, `0.4.0` for event-model shadow mode, `0.9.0` for
+  the frozen prospective-validation candidate, and `1.0.0` only after all release gates
+  below pass.
 - Create annotated Git tags matching the marketing version (`v0.1.0`, `v0.2.0`, …) only
   for milestones, and push release tags only when explicitly requested. Build numbers
   do not normally receive Git tags.
@@ -644,31 +646,181 @@ The failure mode to avoid is documentation that quietly describes a project that
 longer exists. The status line at the top of this file is the single most important
 thing to keep honest: it is what the next reader trusts first.
 
+## Project plan and release gates
+
+This is the durable execution plan for future development sessions. Progress is gated
+by evidence, not calendar dates: data collection is opportunistic, and a later milestone
+must not begin merely because an earlier one has taken a long time.
+
+### Product goal and the definition of 1.0
+
+TrackSense 1.0 is a validated, fully on-device event detector, not a station-mapping
+product. It recognizes `departure`, `braking`, `fullStop` or `none` from motion sequences;
+a deterministic state machine preserves the train's state and turns legal event sequences
+into arrivals. GPS, network access, route identity, rolling-stock identity and phone
+placement must never be model inputs.
+
+The frozen event-model candidate must be evaluated on new real rides collected only
+after the model, feature normalization, event thresholds, state-machine parameters and
+code revision are fixed. No tuning is allowed after looking at those results. A failed
+candidate may absorb that cohort into future development data, but its replacement needs
+a completely new prospective cohort.
+
+The 1.0 passenger-mode release gates are:
+
+- Overall arrival precision at least 90%, recall at least 85%, false arrivals no more
+  than 1 per hour, and median detection delay no more than 5 seconds.
+- For both formal placements — handheld and pocket — precision at least 85%, recall at
+  least 80%, and false arrivals no more than 2 per hour. Bag recordings are observational
+  stress tests, not a 1.0 claim.
+- Better F0.5, worst-ride result and false-arrival rate than the fixed-threshold baseline
+  on the same prospective rides.
+- Shadow inference adds no more than 15% energy cost over the baseline under comparable
+  full-commute tests, causes no thermal warning or unbounded memory growth, and creates no
+  new sample gaps over `maximumSampleGap`.
+- A model load failure, repeated inference failure or broken input stream fails closed:
+  stop automatic counting, stop sensing, mark the Live Activity stale and explain the
+  error. Never silently fall back to the known-unreliable threshold detector.
+
+GitHub is the primary 1.0 release surface: source, model artifact, model card, schema,
+training/evaluation commands and aggregate technical report. TestFlight is optional only
+after real external interest and a separate developer decision. Raw ride data is private
+and is not a release artifact.
+
+### Milestone gates
+
+| Version | Deliverable | Gate before advancing |
+| --- | --- | --- |
+| `0.1.x` | End-to-end MVP and fixed-threshold comparison baseline | Done. The four rides and their descriptive/leave-one-ride-out scores are baseline evidence only. |
+| `0.2.0` | Sensing schema v2, gravity and rotation rate, orientation-resistant features, placement context, reviewable event labels and a Swift test target | At least 6 schema-v2 rides: 2 lines, 3 handheld, 3 pocket and at least 50 complete station cycles. Every file passes schema QA and can be reviewed and rewritten atomically. |
+| `0.3.0` | Private-dataset QA, grouped splits, reproducible PyTorch training, candidate comparison and Core ML conversion | At least 30 rides, 300 station stops, 3 lines, 2 rolling-stock types, 15 handheld rides and 15 pocket rides. If the coverage is missing, collect more data instead of selecting an architecture. |
+| `0.4.0` | Event predictor, deterministic event state machine and shadow-mode recording; baseline still owns all passenger counts and alerts | At least 10 engineering rides and 100 stops with zero shadow effect on passenger behaviour or recording completeness; internal grouped validation first reaches the 1.0 quality targets. |
+| `0.9.0` | Frozen prospective-validation candidate | Freeze weights, preprocessing, event thresholds, candidate timeout, code revision and model version before collecting the final cohort. |
+| `1.0.0` | Prospective validation and promotion to passenger counting | At least 20 new rides, 200 station stops, 5 hours, 10 rides per formal placement, 3 lines and 2 rolling-stock types. Aim for at least 10 naturally occurring non-station stops; if coverage is insufficient, report that scenario as unvalidated rather than claiming it is solved. All quality, failure and energy gates must pass. |
+
+### Recording and annotation contract
+
+Schema v2 preserves the existing `elapsed_s,x_g,y_g,z_g,magnitude_g,variance,state,mark`
+columns and adds:
+
+- `schema_version`
+- `gravity_x_g`, `gravity_y_g`, `gravity_z_g`
+- `rotation_rate_x_rad_s`, `rotation_rate_y_rad_s`, `rotation_rate_z_rad_s`
+- `vertical_acceleration_g`, `horizontal_acceleration_g`,
+  `rotation_rate_magnitude_rad_s`
+- `placement`: `handheld`, `pocket`, `bag` or `unknown`
+- `mark`: empty, `depart`, `braking` or `fullStop`
+- `stop_context`: empty, `station`, `nonStation` or `unknown`
+- `mark_source`: empty, `live` or `review`
+- `mark_confidence`: empty, `high`, `medium` or `low`
+
+Vertical acceleration is the user-acceleration vector projected onto normalized gravity;
+horizontal acceleration is the magnitude of the residual vector. Preserve the raw axes
+even when derived values are recorded so offline tooling can audit the calculation.
+
+The developer-only post-ride reviewer is blind by default: show raw and derived waveforms
+but hide baseline states, model scores and predictions until labels are finalized. It can
+add, move and delete events and attach confidence and stop context. Save by atomically
+rewriting the same CSV — no metadata sidecar — and leave v1 recordings readable but
+read-only. Because data is collected with one iPhone, pocket rides use prompt post-ride
+review rather than an independent second ground-truth device. The model card must disclose
+that limitation.
+
+`fullStop` is a physical event, not proof of a station arrival. Record `station`,
+`nonStation` or `unknown` context so signal stops can be measured. Only evaluate a dwell
+or candidate filter if shadow errors show that non-station stops dominate false arrivals;
+the filter must pass the same untouched-ride gates and cannot hide errors merely by
+delaying notification.
+
+Schema v3 later adds shadow outputs only on rows where inference actually ran: model
+version, four scores, proposed event, proposed transition, accepted transition and
+model-state snapshot. Other 50 Hz rows leave those fields empty.
+
+### Training and model selection
+
+- Keep raw rides untracked and private. Publish only schemas, tools, aggregate statistics,
+  synthetic/mechanical test fixtures and results that cannot reveal a trip.
+- Pin Python, PyTorch, NumPy and `coremltools` versions for training; the app target keeps
+  its no-third-party-runtime rule.
+- Split by complete ride, grouped by line, rolling stock and placement. Windows from one
+  ride must never cross train, validation or prospective-test boundaries. Line, rolling
+  stock and placement are analysis dimensions, never inference features.
+- Inputs are user acceleration, acceleration magnitude, vertical/horizontal acceleration,
+  rotation rate and rotation-rate magnitude. Sampling must include event windows plus
+  cruising, dwell, pickup, turning and button-press negatives.
+- Compare a compact causal 1D CNN with a TCN using only 4, 8 or 12 second windows and a
+  0.5 second inference stride. Rank candidates by F0.5, worst ride, false arrivals per
+  hour, delay, model size and measured energy; choose the smallest candidate that passes.
+- Convert the candidate to a fixed-shape iOS 16 ML Program. Python and Core ML must
+  produce identical accepted events and state transitions on a fixed parity fixture,
+  with every score within 0.02. Use float32 if float16 cannot meet that contract.
+
+### Event inference contract
+
+Introduce these internal interfaces when shadow work begins:
+
+- `MotionEvent`: `departure`, `braking`, `fullStop`, `none`
+- `EventScores`: timestamp, four probabilities and model version
+- `EventPredicting`: a fixed-length feature window in, `EventScores` out
+- `EventStateMachine`: event in; proposed transition, accepted transition and arrival out
+- `DetectorMode`: developer-only `baseline`, `shadow` or `eventModel`
+
+The state machine accepts `unknown + departure → moving`, `unknown + fullStop → stopped`
+without an arrival, and `stopped + departure → moving`. `moving + braking` opens a stop
+candidate; `moving + fullStop` produces `stopped + arrival` only while that candidate is
+valid. A full stop without a candidate and every other illegal event is logged and ignored.
+Select the candidate timeout from 10, 20, 30 or 45 seconds using development validation,
+then freeze it with the model. A delivery gap resets the feature window, predictor and
+candidate state.
+
+Shadow mode records scores and proposed/accepted transitions but cannot alter stop counts,
+alerts, Live Activity behaviour or `simulateStop()`. The baseline remains available after
+promotion only as a developer comparison mode.
+
+### Test, reporting and release contract
+
+- Add a Swift test target for derived features, v1/v2/v3 CSV compatibility, atomic label
+  rewrites, event thresholds, candidate expiry, illegal sequences, delivery gaps and
+  fail-closed behaviour.
+- Extend Python tests with schema QA, grouped-split leakage guards, subgroup metrics,
+  deterministic training and Python/Core ML parity. Linux CI runs Python tests; macOS CI
+  runs Swift tests and an unsigned app/widget build.
+- Physical-device checks cover foreground/background/locked operation, declined location
+  permission, handheld/pocket handling, ordinary pickup and turning, all legal and illegal
+  event sequences, signal stops, sample gaps, one-stop trips, final-approach and arrival
+  alerts, stale Live Activities and `simulateStop()`.
+- Prospective reports show aggregate, per-ride, per-line, per-rolling-stock and per-placement
+  metrics with confidence intervals and the test device/energy conditions.
+- A 1.0 GitHub release includes the Core ML artifact, model card, data dictionary,
+  reproducible commands, aggregate report, LICENSE and NOTICE. It contains no raw samples.
+
+### Post-1.0 order
+
+1. Expand generalization evidence across iPhone generations, OS releases, placements and
+   cities. Every new domain starts in shadow and earns promotion on unseen rides.
+2. Build consent, anonymization, data licensing and contribution tooling only if sustained
+   external interest makes community collection real.
+3. Finish considered iPad portrait/landscape and iPhone landscape layouts, preserving
+   navigation-title/card leading-edge alignment; consider Watch only afterwards.
+4. Explore an optional static route/direction/destination layer after generalization. GTFS
+   data must not become a detector input or weaken the offline/no-GPS architecture.
+5. Do not publish a sample ride dataset under the current privacy decision. Public
+   reproducibility comes from schemas, tooling, model documentation, aggregate results and
+   non-real test fixtures.
+
 ## Roadmap
 
-1. **MVP**: accelerometer-only threshold state machine + CSV export — **done; retained as
-   the comparison baseline**
-2. **Expand sensing and CSV recording with gravity and rotation rate** ← *currently here*
-3. Collect a diverse, ground-truth event dataset across trains, lines, phone placements
-   and passenger interactions
-4. Train an on-device temporal deep-learning model for departure, braking and full-stop
-   events
-5. Integrate model output with a deterministic state machine that preserves
-   `moving` / `stopped`
-6. Run the event model in shadow mode and validate event precision, recall, false
-   arrivals per hour and delay on untouched rides
-7. Design the station data structure to replace the passenger-supplied stop count: let
-   the user pick route / direction / destination (GTFS format under consideration)
-8. ~~App icon and accent colour~~ — **done.** The icon is a derivative of Material
-   Symbols' `tram` under Apache-2.0, *not* original artwork and *not* an SF Symbol, which
-   Apple licenses out of this use (see [Conventions](#conventions)). The attribution
-   Apache-2.0 requires lives in `NOTICE`. Accent is a single `#F7A8B8` in both appearances
-9. Adaptive layout for iPad and for landscape on both devices — see
-   [Known limitations](#known-limitations-and-open-problems) for what it has to satisfy
-10. Measure and reduce battery cost over a full commute
-11. Evaluate dwell-time filtering to reject unscheduled stops
-12. Open-source release: sample dataset and development notes
-   (README, LICENSE and NOTICE are done)
+1. ~~**MVP and threshold baseline (`0.1.x`)**~~ — **done and retained for comparison**
+2. **Sensing and annotation foundation (`0.2.0`)** ← *currently here*
+3. Private-data QA and reproducible event-model training (`0.3.0`)
+4. Event-model state machine and passenger-neutral shadow mode (`0.4.0`)
+5. Frozen prospective-validation candidate (`0.9.0`)
+6. Prospective real-ride validation and model promotion (`1.0.0`)
+7. Post-1.0 generalization across devices, placements and cities
+8. Adaptive iPad and landscape layouts
+9. Optional station/GTFS layer only after detector generalization
+10. Public development notes, schema, tooling, model card and aggregate results — **no
+    raw sample dataset under the current privacy decision**
 
 ## Current work: calibration
 
