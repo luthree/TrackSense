@@ -257,9 +257,11 @@ haptic, Dynamic Island expansion, and the one-stop warning on the way — at a d
 it working.
 
 **Reset All Data** puts the app back to how it ships: default settings, no recordings, an
-empty log, and the developer options locked again. Its feedback is the exit itself — the
-screen pops and the row that led there is gone from Settings — with a haptic so the
-dismissal is not mistaken for a stray tap on the back button.
+empty log, and the developer options locked again. It gives success feedback only after
+the data reset has completed, then pops back to Settings. A second, rigid impact lands
+when the Developer Options row disappears and About moves into its place. Turning off
+developer options without resetting skips the success feedback and emits only that
+disappearance impact.
 
 Its confirmation is an anchored `popover`, not a `confirmationDialog`: on iPhone a dialog
 is always a sheet from the bottom of the screen, with no relationship to what was tapped.
