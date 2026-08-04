@@ -25,7 +25,7 @@ REQUIRED_COLUMNS = {
     "mark",
 }
 VALID_STATES = {"unknown", "moving", "stopped"}
-VALID_MARKS = {"", "depart", "stop"}
+VALID_MARKS = {"", "depart", "braking", "stop"}
 
 
 class RecordingError(ValueError):
@@ -120,6 +120,7 @@ class RecordingReport:
     maximum_gap_seconds: float
     delivery_gap_count: int
     departures: int
+    brakings: int
     stops: int
     mark_sequence_issues: tuple[str, ...]
     arrivals: EventMetrics
@@ -457,7 +458,9 @@ def ground_truth_states(
         included_end = end_time - edge_exclusion
         if included_start > included_end:
             continue
-        expected_state = "moving" if mark == "depart" else "stopped"
+        # Braking is still a moving-state event for the baseline evaluator, while its
+        # own edge remains excluded to account for a human pressing the label button.
+        expected_state = "stopped" if mark == "stop" else "moving"
         for index, sample in enumerate(samples):
             if sample.timestamp < included_start:
                 continue
@@ -609,6 +612,7 @@ def evaluate_recording(
         maximum_gap_seconds=maximum_gap,
         delivery_gap_count=gap_count,
         departures=sum(mark == "depart" for _, mark in marks),
+        brakings=sum(mark == "braking" for _, mark in marks),
         stops=len(expected_arrivals),
         mark_sequence_issues=mark_sequence_issues(marks),
         arrivals=match_events(
@@ -685,7 +689,7 @@ def markdown_report(report: EvaluationReport) -> str:
             f"{item.duration_seconds / 60:.1f} min | "
             f"{item.rows:,} | "
             f"{format_optional(item.sample_rate_hz, 2)} Hz | "
-            f"{item.departures} depart / {item.stops} stop | "
+            f"{item.departures} depart / {item.brakings} braking / {item.stops} stop | "
             f"{item.arrivals.true_positives}/"
             f"{item.arrivals.false_positives}/"
             f"{item.arrivals.false_negatives} | "

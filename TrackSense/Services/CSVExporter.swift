@@ -18,11 +18,11 @@ import UniformTypeIdentifiers
 /// variance the detector actually computed, and the state it produced.
 enum CSVExporter {
 
-    /// `mark` is empty on almost every row. It carries `depart` or `stop` on the single
-    /// sample a button press landed on — what the carriage was actually doing, against the
-    /// `state` the provisional detector inferred. A row where the two disagree is the
-    /// whole reason this file exists.
-    static let header = "elapsed_s,x_g,y_g,z_g,magnitude_g,variance,state,mark"
+    /// `mark` is empty on almost every row. It carries `depart`, `braking`, or `stop` on
+    /// the single sample a button press landed on — what the carriage was actually doing,
+    /// against the `state` the provisional detector inferred. A row where the two
+    /// disagree is the whole reason this file exists.
+    static let header = "elapsed_s,x_g,y_g,z_g,magnitude_g,gravity_x_g,gravity_y_g,gravity_z_g,vertical_acceleration_g,horizontal_acceleration_g,rotation_rate_x_rad_s,rotation_rate_y_rad_s,rotation_rate_z_rad_s,rotation_rate_magnitude_rad_s,attitude_quaternion_x,attitude_quaternion_y,attitude_quaternion_z,attitude_quaternion_w,magnetic_field_x_uT,magnetic_field_y_uT,magnetic_field_z_uT,magnetic_field_calibration_accuracy,variance,state,mark"
 
     static func csv(from samples: [ClassifiedSample]) -> String {
         var lines = [String]()
@@ -35,12 +35,29 @@ enum CSVExporter {
             // separator stays "." on a device set to a comma locale.
             lines.append(
                 String(
-                    format: "%.4f,%.6f,%.6f,%.6f,%.6f,%.8f,%@,%@",
+                    format: "%.4f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%ld,%.8f,%@,%@",
                     sample.timestamp,
                     sample.x,
                     sample.y,
                     sample.z,
                     sample.magnitude,
+                    sample.gravityX,
+                    sample.gravityY,
+                    sample.gravityZ,
+                    sample.verticalAcceleration,
+                    sample.horizontalAcceleration,
+                    sample.rotationRateX,
+                    sample.rotationRateY,
+                    sample.rotationRateZ,
+                    sample.rotationRateMagnitude,
+                    sample.attitudeQuaternionX,
+                    sample.attitudeQuaternionY,
+                    sample.attitudeQuaternionZ,
+                    sample.attitudeQuaternionW,
+                    sample.magneticFieldX,
+                    sample.magneticFieldY,
+                    sample.magneticFieldZ,
+                    sample.magneticFieldCalibrationAccuracy,
                     entry.variance,
                     entry.state.csvValue,
                     entry.mark?.rawValue ?? ""

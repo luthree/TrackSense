@@ -393,6 +393,23 @@
         }
       }
     },
+    "Braking": {
+      "comment": "Developer-only button: the train began braking.",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "減速"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "煞車"
+          }
+        }
+      }
+    },
     "Destination (optional)": {
       "comment": "Label above the destination text field on the setup card.",
       "localizations": {

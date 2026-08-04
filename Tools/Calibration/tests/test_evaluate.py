@@ -163,6 +163,22 @@ class MetricsTests(unittest.TestCase):
         self.assertEqual(truth[12], "stopped")
         self.assertEqual(metrics.balanced_accuracy, 1.0)
 
+    def test_braking_mark_labels_moving_and_preserves_its_edge_exclusion(self) -> None:
+        samples = tuple(
+            sample(
+                index,
+                0.0,
+                mark={0: "depart", 10: "braking", 20: "stop"}.get(index, ""),
+            )
+            for index in range(21)
+        )
+
+        truth = ground_truth_states(samples, edge_exclusion=2.0)
+
+        self.assertEqual(truth[5], "moving")
+        self.assertIsNone(truth[10])
+        self.assertEqual(truth[15], "moving")
+
     def test_repeated_marks_are_reported_not_silently_corrected(self) -> None:
         issues = mark_sequence_issues(
             [(1.0, "depart"), (2.0, "depart"), (3.0, "stop")]

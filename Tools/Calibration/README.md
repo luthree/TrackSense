@@ -1,17 +1,18 @@
 # Calibration evaluator
 
-The calibration evaluator scores TrackSense CSV recordings against the `depart` and
-`stop` marks placed during a real ride. It uses only the Python standard library and
-never modifies a recording.
+The calibration evaluator scores TrackSense CSV recordings against the `depart`,
+`braking`, and `stop` marks placed during a real ride. It uses only the Python standard
+library and never modifies a recording.
 
 The current variance detector is the comparison baseline, not the intended final
 classifier. Its four-ride leave-one-out result showed that continuing to search for one
-universal variance pair is not a sufficient production strategy. The next recording
-schema will add `gravity_x/y/z` and `rotation_rate_x/y/z`; later tooling will use those
-signals to derive orientation-resistant acceleration and identify phone handling while
-training a temporal deep-learning departure/braking/full-stop event model. The labeling
-workflow must add a reviewable braking label; the current controls mark only departure
-and full stop.
+universal variance pair is not a sufficient production strategy. The recording schema
+retains user acceleration, gravity, rotation rate, attitude quaternion, calibrated
+magnetic field, and calibration accuracy alongside derived vertical/horizontal
+acceleration and rotation magnitude. Later tooling will use these signals to identify
+phone handling while training a temporal deep-learning departure/braking/full-stop event
+model. The baseline evaluator continues to use only magnitude variance; a `braking`
+mark is treated as moving for state scoring and retained for future event training.
 
 Run it from the repository root:
 
@@ -101,8 +102,8 @@ phone-placement breakdowns.
   inside the configured tolerance.
 - Delay is the predicted arrival time minus the ground-truth mark time. Negative values
   mean TrackSense fired before the button press.
-- State recall and balanced accuracy use the intervals between marks. Samples near each
-  boundary are excluded because a button press has human timing error and can move the
-  phone.
+- State recall and balanced accuracy use the intervals between marks. `depart` and
+  `braking` label moving; `stop` labels stopped. Samples near each boundary are excluded
+  because a button press has human timing error and can move the phone.
 - Repeated adjacent marks and an unpaired final departure are reported as data-quality
   notes and remain untouched.

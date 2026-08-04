@@ -233,11 +233,29 @@ final class MotionRecorder: ObservableObject {
         lastTimestamp = motion.timestamp
 
         let acceleration = motion.userAcceleration
+        let gravity = motion.gravity
+        let rotationRate = motion.rotationRate
+        let quaternion = motion.attitude.quaternion
+        let magneticField = motion.magneticField
         let sample = MotionSample(
             timestamp: motion.timestamp - reference,
             x: acceleration.x,
             y: acceleration.y,
-            z: acceleration.z
+            z: acceleration.z,
+            gravityX: gravity.x,
+            gravityY: gravity.y,
+            gravityZ: gravity.z,
+            rotationRateX: rotationRate.x,
+            rotationRateY: rotationRate.y,
+            rotationRateZ: rotationRate.z,
+            attitudeQuaternionX: quaternion.x,
+            attitudeQuaternionY: quaternion.y,
+            attitudeQuaternionZ: quaternion.z,
+            attitudeQuaternionW: quaternion.w,
+            magneticFieldX: magneticField.field.x,
+            magneticFieldY: magneticField.field.y,
+            magneticFieldZ: magneticField.field.z,
+            magneticFieldCalibrationAccuracy: Int(magneticField.accuracy.rawValue)
         )
 
         let result = detector.process(sample)

@@ -98,8 +98,8 @@ struct HomeView: View {
     }
 }
 
-/// Two buttons that write "the train started" and "the train stopped" into the recording,
-/// so the provisional detector can be scored against what a person saw out of the window.
+/// Three buttons that write departure, braking, and full-stop events into the recording,
+/// so a temporal event model can be scored against what a person saw out of the window.
 ///
 /// **Only present with the developer options unlocked, and only while a recording is
 /// actually retaining samples.** With them locked this is not a hidden or a disabled
@@ -107,7 +107,7 @@ struct HomeView: View {
 /// one a passenger sees. That is the constraint this card is built around; looks come
 /// second, and it is deliberately plain.
 ///
-/// The two are independent. Pressing *departed* five times without a *stopped* between
+/// The marks are independent. Pressing *departed* five times without a *stopped* between
 /// them is allowed and recorded five times, because that is what a person leaning against
 /// a door actually does — double-presses, missed ones, corrections — and a control that
 /// quietly swallowed the extras would be hiding the uncertainty the calibration exists to
@@ -133,6 +133,7 @@ private struct GroundTruthCard: View {
                     // watching the platform, not the screen, and the press has to confirm
                     // itself through your thumb.
                     markButton(.departed, title: "Departed", symbol: "arrow.right", haptic: .light)
+                    markButton(.braking, title: "Braking", symbol: "arrow.down.right", haptic: .medium)
                     markButton(.stopped, title: "Stopped", symbol: "stop.fill", haptic: .heavy)
                 }
             }
