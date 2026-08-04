@@ -443,7 +443,7 @@ TrackSense/
 
 - Two targets: `TrackSense` (app, `com.tracksense.TrackSense`) and `TrackSenseWidgets`
   (app extension, `com.tracksense.TrackSense.TrackSenseWidgets`, embedded in PlugIns).
-- Current project version: `0.1.0 (1)`. App and widget, Debug and Release, must remain
+- Current project version: `0.1.1 (1)`. App and widget, Debug and Release, must remain
   synchronized; see [Git workflow](#git-workflow) for the versioning rules.
 - Deployment target iOS 16.2, device family iPhone + iPad.
 - `GENERATE_INFOPLIST_FILE = YES` on both, each merged with a small hand-written plist in
