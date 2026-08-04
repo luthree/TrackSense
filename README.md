@@ -12,6 +12,34 @@ An open-source iOS experiment in on-device sensor processing for underground env
 
 The next step is expanding the recording schema with gravity and rotation rate, then collecting more varied rides for the event model. See the [Roadmap](#roadmap).
 
+## Project goal and 1.0 release bar
+
+TrackSense 1.0 is defined by a validated, fully on-device event detector — not by adding
+station maps. The model will recognize departure, braking, full stop, or no event from a
+motion sequence; a deterministic state machine will preserve the train's moving/stopped
+state and accept only legal event transitions.
+
+The release candidate will be frozen before its final test rides are collected. Those
+rides cannot be used to tune the model, preprocessing, confidence thresholds or state
+machine. If a candidate fails, the next candidate must be tested on another new cohort.
+
+The passenger-mode release gates are:
+
+- Overall arrival precision ≥90%, recall ≥85%, false arrivals ≤1/hour, and median
+  detection delay ≤5 seconds
+- For both handheld and pocket placement: precision ≥85%, recall ≥80%, and false
+  arrivals ≤2/hour
+- Better F0.5, worst-ride quality and false-arrival rate than the fixed-threshold baseline
+  on the same prospective rides
+- No more than 15% additional energy cost in comparable full-commute tests, with no new
+  sensor-delivery gaps, thermal warning or unbounded memory growth
+- Fail closed if the model or input pipeline fails: stop automatic counting and mark the
+  Live Activity stale rather than silently returning to the provisional baseline
+
+GitHub is the primary 1.0 release: source, Core ML artifact, model card, schema,
+reproducible commands and aggregate technical results. Raw ride recordings remain private.
+TestFlight is a possible later step only if there is real external testing interest.
+
 ## The problem
 
 Inside an underground train, GPS gets no signal and cellular coverage is intermittent. A passenger who wants to know which station they are at is usually left with announcements or looking out the window — unreliable if you're wearing headphones, looking at your phone, or unfamiliar with the line.
@@ -79,18 +107,27 @@ Both are tied to specific networks or closed products. No public open-source lib
 
 ## Roadmap
 
-- [x] **MVP baseline** — accelerometer-only threshold state machine plus CSV export
-- [ ] Add gravity and rotation rate to sensing and CSV recording
-- [ ] Collect a diverse, ground-truth event dataset across trains and phone placements
-- [ ] Train an on-device temporal deep-learning model for departure, braking, and full-stop events
-- [ ] Connect model events to a persistent state machine
-- [ ] Run shadow-mode inference and validate precision, recall, false arrivals, and delay
-- [ ] Design the station data structure to replace the manual stop count (GTFS format under consideration)
-- [x] App icon and accent colour — the icon derives from Material Symbols under Apache 2.0, *not* from an SF Symbol, which Apple licenses for interface use only
-- [ ] Adaptive layout for iPad and for landscape
-- [ ] Measure and reduce battery cost over a full commute
-- [ ] Dwell-time filtering to reject unscheduled stops
-- [ ] Publish a sample dataset and development notes
+Progress is evidence-gated rather than date-gated. Data is collected opportunistically;
+a milestone advances only when its real-ride coverage and quality gate passes.
+
+| Version | Deliverable | Gate before advancing |
+|---|---|---|
+| **0.1.x** | MVP and fixed-threshold comparison baseline | Done. Four rides show why a universal variance pair is not the production answer. |
+| **0.2.0** | Gravity/rotation sensing, schema v2, orientation-resistant features, phone placement and reviewable labels for departure, braking, full stop and station/non-station context | At least 6 new rides, 2 lines, 3 handheld, 3 pocket and 50 complete station cycles; every recording passes schema QA and atomic review/writeback. |
+| **0.3.0** | Private-data QA, ride-grouped splits, reproducible PyTorch training and Core ML conversion | At least 30 rides, 300 station stops, 3 lines, 2 rolling-stock types and 15 rides per formal placement. |
+| **0.4.0** | Deterministic event state machine and passenger-neutral shadow inference | At least 10 engineering rides and 100 stops; shadow output never changes passenger counts or alerts, and internal grouped validation reaches the 1.0 targets. |
+| **0.9.0** | Frozen prospective-validation candidate | Model, preprocessing, event thresholds, state-machine parameters and code revision are frozen before final data collection. |
+| **1.0.0** | Prospective real-ride validation and promotion | At least 20 new rides, 200 station stops, 5 hours, 10 rides per placement, 3 lines and 2 rolling-stock types; all accuracy, failure and energy gates pass. |
+
+After 1.0, the first priority is broader generalization across phones, OS versions,
+placements and cities. Adaptive iPad/landscape layouts follow. A static route/direction/
+destination layer, potentially based on GTFS, is deliberately later and must never become
+an input to arrival detection.
+
+The public reproducibility package will contain schemas, tooling, non-real mechanical
+fixtures, model documentation and aggregate results. The current privacy decision is not
+to publish a sample of raw rides. A dwell or stop-candidate filter will be evaluated only
+if labeled shadow errors show that non-station stops dominate false arrivals.
 
 ## Development
 
